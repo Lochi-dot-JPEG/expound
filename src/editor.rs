@@ -92,11 +92,12 @@ fn draw(file: &mut Option<Presentation>, state: &mut editor::State) {
     // Current slide preview
     //
     //
-    let slide_preview_width = width - sidebar_width - SCROLLBAR_WIDTH;
+    let slide_preview_panel_width = width - sidebar_width - SCROLLBAR_WIDTH;
+    let slide_preview_width = slide_preview_panel_width - MARGIN * 2.;
     widgets::Window::new(
         hash!(),
         vec2(sidebar_width + SCROLLBAR_WIDTH, 0.0),
-        vec2(slide_preview_width, height),
+        vec2(slide_preview_panel_width, height),
     )
     .titlebar(false)
     .movable(false)
@@ -106,10 +107,14 @@ fn draw(file: &mut Option<Presentation>, state: &mut editor::State) {
                 state.current_slide = f.slides.len() - 1;
             }
             let slide = &f.slides[state.current_slide];
+
             let texture = match slide.preview.clone() {
                 Some(i) => widgets::Texture::new(i.clone())
                     .position(Vec2::new(0., 0.))
-                    .size(slide_preview_width, slide_preview_width / 16. * 9.)
+                    .size(
+                        slide_preview_width,
+                        slide_preview_width / f.config.aspect.x as f32 * f.config.aspect.y as f32,
+                    )
                     .ui(ui),
                 None => false,
             };
