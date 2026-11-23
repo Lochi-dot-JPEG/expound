@@ -2,6 +2,7 @@ use macroquad::{texture::Texture2D, ui::widgets};
 
 mod layouts;
 mod render;
+mod render_text;
 use uuid::Uuid;
 
 use crate::expfile::PresentationConfig;

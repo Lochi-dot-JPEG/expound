@@ -5,11 +5,21 @@ use resvg::{
 };
 use svgcompose::{
     File, Pc, Px, Rect,
-    elements::{Color, Rectangle},
+    elements::{Color, Rectangle, Text},
+    units::Font,
 };
 
+use crate::slides::render_text;
 use crate::{expfile::PresentationConfig, slides::*};
-use std::iter::zip;
+use std::{iter::zip, println};
+
+const FONT_DATA: &[u8] = include_bytes!("../NotoSerif-VariableFont_wdth,wght.ttf");
+const DEFAULT_FONT: Font = Font {
+    family: Some("Noto Serif"),
+    size: Some(0.5),
+    weight: None,
+    style: None,
+};
 
 enum Element {
     Image(String),
@@ -52,7 +62,14 @@ pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> Texture2D 
                 .and_then(|p| p.parent().map(|p| p.to_path_buf())),
             ..usvg::Options::default()
         };
-        opt.fontdb_mut().load_system_fonts();
+        //opt.fontdb_mut().load_system_fonts();
+        opt.fontdb_mut().load_font_data(FONT_DATA.to_vec());
+
+        for face in opt.fontdb_mut().faces() {
+            for f in &face.families {
+                println!("{}", f.0);
+            }
+        }
 
         usvg::Tree::from_data(svg_data, &opt).unwrap()
     };
@@ -101,22 +118,24 @@ pub fn draw_to_svg(slide: &Slide, aspect: &SlideAspect) -> String {
 
     // Loop through pairs of each element and its respective rect and add it to the svg file
     for (element, rect) in zip(elements, layout_rects) {
-        //let yscale = rect.y.length_from_reference(height);
-        //let xscale = rect.x.length_from_reference(width);
-        //let wscale = rect.w.length_from_reference(width);
-        //let hscale = rect.h.length_from_reference(height);
         match element {
             Element::Image(_uri) => {
                 let rectangle = Rectangle::new(rect);
                 file.append_element(rectangle.to_element());
             }
-            Element::Paragraph(_text) => {
-                let rectangle = Rectangle::new(rect);
+            Element::Paragraph(text) => {
+                println!("adds text");
+
+                let rectangle = Rectangle::new(rect.clone()).fill(Color::new(255, 255, 255));
                 file.append_element(rectangle.to_element());
+
+                let text = Text::new(rect, text.clone(), &DEFAULT_FONT);
+                file.append_element(text.to_element());
             }
         }
     }
 
     let render = file.render();
+    println!("{render}");
     render
 }

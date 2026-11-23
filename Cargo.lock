@@ -178,6 +178,7 @@ dependencies = [
  "resvg",
  "svg",
  "svgcompose",
+ "ttf-parser",
  "uuid",
 ]
 
