@@ -1,4 +1,7 @@
-use crate::{Arguments, Presentation, expfile, slides::*};
+use crate::{
+    Arguments, Presentation, expfile,
+    slides::{self, *},
+};
 use macroquad::prelude::*;
 
 use crate::editor;
@@ -39,44 +42,49 @@ pub async fn main() {
     }
     clear_background(BLACK);
 
-    match &mut file {
+    /*match &file {
         Some(i) => {
-            let mut waits = Vec::new();
-            for slide in &mut i.slides {
-                waits.push(slide.render(&i.config, SLIDE_PREVIEW_HEIGHT as u32));
-            }
-            let mut last = std::time::Instant::now();
-            for wait in waits {
-                wait.await;
-                let now = std::time::Instant::now();
-                println!("Rendered in {}", now.duration_since(last).as_secs_f32());
-                last = now;
+            for slide in &i.slides {
+                slide.render_preview(&i.config, SLIDE_PREVIEW_HEIGHT as u32);
             }
         }
         None => {}
-    }
+    }*/
 
     loop {
         root_ui().push_skin(&skin);
         draw(&mut file, &mut state);
+        update_needed_previews(&mut file);
         root_ui().pop_skin();
         next_frame().await;
     }
 }
 
+fn update_needed_previews(file: &mut Option<Presentation>) {
+    if let Some(f) = file {
+        for slide in &mut f.slides {
+            if slide.preview.is_none() && !slide.is_drawing_preview {
+                slide.is_drawing_preview = true;
+                slides::render_preview(
+                    f.config.clone(),
+                    SLIDE_PREVIEW_HEIGHT as u32,
+                    slide.content.clone(),
+                    slide.preview_tx.clone(),
+                );
+            }
+        }
+    }
+}
+
 fn draw(file: &mut Option<Presentation>, state: &mut editor::State) {
-    set_default_camera();
     clear_background(BLACK);
     let width = window::screen_width();
     let height = window::screen_height();
 
-    ui::root_ui().label(None, "hello megaui");
-    if ui::root_ui().button(None, "Push me") {
-        println!("pushed");
-    }
     let sidebar_width = f32::min(SIDEBAR_MAX_SIZE, width * SIDEBAR_PROPORTION);
 
     // Slide list
+
     widgets::Window::new(
         hash!(),
         vec2(0.0, 0.0),
@@ -85,13 +93,14 @@ fn draw(file: &mut Option<Presentation>, state: &mut editor::State) {
     .movable(false)
     .titlebar(false)
     .ui(&mut *root_ui(), |ui| match &file {
-        Some(i) => draw_slides_list(ui, i, sidebar_width, state),
+        Some(i) => {
+            // Make sure previews are drawn
+            draw_slides_list(ui, i, sidebar_width, state);
+        }
         None => {}
     });
 
     // Current slide preview
-    //
-    //
     let slide_preview_panel_width = width - sidebar_width - SCROLLBAR_WIDTH;
     let slide_preview_width = slide_preview_panel_width - MARGIN * 2.;
     widgets::Window::new(
@@ -108,7 +117,14 @@ fn draw(file: &mut Option<Presentation>, state: &mut editor::State) {
             }
             let slide = &f.slides[state.current_slide];
 
-            let texture = match slide.preview.clone() {
+            /*let value = slide.rendered.clone().read().unwrap();
+            if (*value).is_none() {
+                full_render_requests.push(slide);
+                //slide.render_full(); TODO
+            }*/
+
+            // TODO use pressed
+            let _texture_pressed = match slide.preview.clone() {
                 Some(i) => widgets::Texture::new(i.clone())
                     .position(Vec2::new(0., 0.))
                     .size(
@@ -159,14 +175,13 @@ fn draw_slides_list(ui: &mut ui::Ui, file: &Presentation, width: f32, state: &mu
         .layout(ui::Layout::Vertical)
         .ui(ui, |ui| {
             let data = &file.slides[i];
-            ui.label(Vec2::new(0., 0.), &format!("{}", data.title));
-            for body in 0..data.paragraphs.len() {
+            ui.label(Vec2::new(0., 0.), &format!("{}", data.content.title));
+            for body in 0..data.content.paragraphs.len() {
                 ui.label(
                     Vec2::new(0., 0. + 30. + 30. * body as f32),
-                    &data.paragraphs[body],
+                    &data.content.paragraphs[body],
                 );
             }
-
             let texture = match data.preview.clone() {
                 Some(i) => widgets::Texture::new(i.clone())
                     .position(Vec2::new(width - SLIDE_PREVIEW_WIDTH - MARGIN * 4., 0.))
@@ -211,7 +226,7 @@ fn create_skin() -> Skin {
         .color_selected(Color::from_rgba(34, 34, 255, 255))
         .color_selected_hovered(Color::from_rgba(55, 55, 55, 68))
         .build();
-    let scrollbar_style = root_ui()
+    /*let scrollbar_style = root_ui()
         .style_builder()
         .margin(RectOffset {
             left: MARGIN,
@@ -224,6 +239,7 @@ fn create_skin() -> Skin {
         .color_selected(Color::from_rgba(34, 34, 255, 255))
         .color_selected_hovered(Color::from_rgba(55, 55, 55, 68))
         .build();
+    */
     let label_style = root_ui().style_builder().build();
     Skin {
         window_style,

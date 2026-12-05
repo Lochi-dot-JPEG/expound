@@ -1,7 +1,7 @@
-use macroquad::{camera::set_default_camera, experimental::scene::add_node, texture::Texture2D};
+use macroquad::{camera::set_default_camera, texture::Texture2D};
 use resvg::{
-    tiny_skia::{self, FillRule::Winding},
-    usvg::{self, TextChunk, TextSpan, Tree},
+    tiny_skia::{self},
+    usvg::{self},
 };
 use svgcompose::{
     File, Pc, Px, Rect,
@@ -42,15 +42,21 @@ fn _xortexture(width: usize, height: usize) -> Vec<u8> {
     return bytes;
 }
 
-pub async fn render_slide(slide: &mut Slide, config: &PresentationConfig, y_resolution: u32) {
-    set_default_camera();
-    let svg_data = draw_to_svg(&slide, &config.aspect).into_bytes();
+pub fn render_slide(
+    slide_content: SlideContent,
+    slide_sender: Sender<Texture2D>,
+    config: &PresentationConfig,
+    y_resolution: u32,
+) {
+    // TODO check if camera is actually ever changed and if so delete this and
+    // other set default cameras
+    let svg_data = draw_to_svg(&slide_content, &config.aspect).into_bytes();
     let texture = load_svg_to_image(
         &svg_data,
         y_resolution / config.aspect.y * config.aspect.x,
         y_resolution,
     );
-    slide.preview = Some(texture);
+    slide_sender.send(texture);
 }
 
 pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> Texture2D {
@@ -88,7 +94,7 @@ pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> Texture2D 
     Texture2D::from_rgba8(width as u16, height as u16, pixels)
 }
 
-pub fn draw_to_svg(slide: &Slide, aspect: &SlideAspect) -> String {
+pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
     // Parse elements from slide
     let mut element_count = 0;
     let mut elements: Vec<Element> = Vec::new();
