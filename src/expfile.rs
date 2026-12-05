@@ -9,6 +9,8 @@ pub struct Presentation {
     pub slides: Vec<Slide>,
     pub config: PresentationConfig,
 }
+
+#[derive(Clone)]
 pub struct PresentationConfig {
     pub aspect: SlideAspect,
     pub fontSize: f32, // the font size is percentages of the screen height
