@@ -1,3 +1,4 @@
 [submodule "svgcompose"]
 	path = svgcompose
 	url = https://github.com/Lochi-dot-JPEG/svgcompose
+	branch = main

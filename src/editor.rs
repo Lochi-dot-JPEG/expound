@@ -76,7 +76,7 @@ fn update_needed_previews(file: &mut Option<Presentation>) {
     }
 }
 
-fn draw(file: &mut Option<Presentation>, state: &mut editor::State) {
+fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
     clear_background(BLACK);
     let width = window::screen_width();
     let height = window::screen_height();
@@ -110,18 +110,24 @@ fn draw(file: &mut Option<Presentation>, state: &mut editor::State) {
     )
     .titlebar(false)
     .movable(false)
-    .ui(&mut *root_ui(), |ui| match &file {
+    .ui(&mut *root_ui(), |ui| match &mut file {
         Some(f) => {
             if state.current_slide >= f.slides.len() {
                 state.current_slide = f.slides.len() - 1;
             }
+            for s in &mut f.slides {
+                if s.is_drawing_preview {
+                    if let Ok(result) = s.preview_rx.try_recv() {
+                        let pixels: &[u8] = result.pixels.data();
+                        s.preview = Some(Texture2D::from_rgba8(
+                            result.width as u16,
+                            result.height as u16,
+                            pixels,
+                        ));
+                    }
+                }
+            }
             let slide = &f.slides[state.current_slide];
-
-            /*let value = slide.rendered.clone().read().unwrap();
-            if (*value).is_none() {
-                full_render_requests.push(slide);
-                //slide.render_full(); TODO
-            }*/
 
             // TODO use pressed
             let _texture_pressed = match slide.preview.clone() {
