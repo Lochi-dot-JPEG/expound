@@ -26,25 +26,9 @@ enum Element {
     Paragraph(String),
 }
 
-fn _xortexture(width: usize, height: usize) -> Vec<u8> {
-    let mut bytes: Vec<u8> = Vec::new();
-    bytes.resize(width * height * 4, 0u8);
-    for x in 0..width {
-        for y in 0..height {
-            let c = ((x ^ y) % 256) as u8;
-            let index = x + y * width;
-            bytes[index * 4] = c;
-            bytes[index * 4 + 1] = c;
-            bytes[index * 4 + 2] = c;
-            bytes[index * 4 + 3] = 155;
-        }
-    }
-    return bytes;
-}
-
 pub fn render_slide(
     slide_content: SlideContent,
-    slide_sender: Sender<Texture2D>,
+    slide_sender: Sender<RenderResult>,
     config: &PresentationConfig,
     y_resolution: u32,
 ) {
@@ -59,7 +43,7 @@ pub fn render_slide(
     slide_sender.send(texture);
 }
 
-pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> Texture2D {
+pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> RenderResult {
     let tree = {
         let mut opt = usvg::Options {
             // TODO set to the temporary folder of the loaded file
@@ -90,8 +74,14 @@ pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> Texture2D 
         tiny_skia::Transform::from_scale(s_w, s_h),
         &mut pixmap.as_mut(),
     );
-    let pixels: &[u8] = pixmap.data();
-    Texture2D::from_rgba8(width as u16, height as u16, pixels)
+
+    let pixmap_arc = Arc::new(pixmap);
+
+    return RenderResult {
+        width,
+        height,
+        pixels: pixmap_arc,
+    };
 }
 
 pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
