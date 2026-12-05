@@ -1,4 +1,3 @@
-use macroquad::{camera::set_default_camera, texture::Texture2D};
 use resvg::{
     tiny_skia::{self},
     usvg::{self},
@@ -9,7 +8,6 @@ use svgcompose::{
     units::Font,
 };
 
-use crate::slides::render_text;
 use crate::{expfile::PresentationConfig, slides::*};
 use std::{iter::zip, println};
 
@@ -32,15 +30,13 @@ pub fn render_slide(
     config: &PresentationConfig,
     y_resolution: u32,
 ) {
-    // TODO check if camera is actually ever changed and if so delete this and
-    // other set default cameras
     let svg_data = draw_to_svg(&slide_content, &config.aspect).into_bytes();
     let texture = load_svg_to_image(
         &svg_data,
         y_resolution / config.aspect.y * config.aspect.x,
         y_resolution,
     );
-    slide_sender.send(texture);
+    let _ = slide_sender.send(texture); // TODO handle errors
 }
 
 pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> RenderResult {

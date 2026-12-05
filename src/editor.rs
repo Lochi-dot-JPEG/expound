@@ -1,7 +1,5 @@
-use crate::{
-    Arguments, Presentation, expfile,
-    slides::{self, *},
-};
+use crate::slides::render;
+use crate::{Arguments, Presentation, expfile, slides};
 use macroquad::prelude::*;
 
 use crate::editor;
@@ -11,16 +9,17 @@ use macroquad::ui::{
     widgets::{self, Group},
 };
 use macroquad::window;
-use std::{env, println};
+use std::env;
 
 #[derive(Default)]
 struct State {
-    current_slide: usize,
+    current_slide: usize, // TODO use uuid for this for rearranging slide list
 }
 
 const SIDEBAR_PROPORTION: f32 = 0.33;
 const SIDEBAR_MAX_SIZE: f32 = 500.;
 const MARGIN: f32 = 12.;
+const SLIDE_RENDER_HEIGHT: u32 = 1080; // TODO consider making this dynamic based on display resolution
 const SLIDE_PREVIEW_HEIGHT: f32 = 90.;
 const SLIDE_PREVIEW_WIDTH: f32 = 160.;
 const SLIDE_PREVIEW_BOX_HEIGHT: f32 = SLIDE_PREVIEW_HEIGHT + MARGIN * 2.;
@@ -42,30 +41,39 @@ pub async fn main() {
     }
     clear_background(BLACK);
 
-    /*match &file {
-        Some(i) => {
-            for slide in &i.slides {
-                slide.render_preview(&i.config, SLIDE_PREVIEW_HEIGHT as u32);
-            }
-        }
-        None => {}
-    }*/
-
     loop {
         root_ui().push_skin(&skin);
         draw(&mut file, &mut state);
-        update_needed_previews(&mut file);
+        render_needed_previews(&mut file);
+        render_needed_full(&mut file, &state);
         root_ui().pop_skin();
         next_frame().await;
     }
 }
 
-fn update_needed_previews(file: &mut Option<Presentation>) {
+fn render_needed_full(file: &mut Option<Presentation>, state: &State) {
+    if let Some(f) = file {
+        if f.slides.len() >= state.current_slide {
+            let slide = &mut f.slides[state.current_slide];
+            if slide.rendered.is_none() && !slide.is_drawing_render {
+                slide.is_drawing_render = true;
+                render(
+                    f.config.clone(),
+                    SLIDE_RENDER_HEIGHT,
+                    slide.content.clone(),
+                    slide.render_tx.clone(),
+                );
+            }
+        }
+    }
+}
+
+fn render_needed_previews(file: &mut Option<Presentation>) {
     if let Some(f) = file {
         for slide in &mut f.slides {
             if slide.preview.is_none() && !slide.is_drawing_preview {
                 slide.is_drawing_preview = true;
-                slides::render_preview(
+                slides::render(
                     f.config.clone(),
                     SLIDE_PREVIEW_HEIGHT as u32,
                     slide.content.clone(),
@@ -92,7 +100,7 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
     )
     .movable(false)
     .titlebar(false)
-    .ui(&mut *root_ui(), |ui| match &file {
+    .ui(&mut *root_ui(), |ui| match &mut file {
         Some(i) => {
             // Make sure previews are drawn
             draw_slides_list(ui, i, sidebar_width, state);
@@ -115,22 +123,22 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
             if state.current_slide >= f.slides.len() {
                 state.current_slide = f.slides.len() - 1;
             }
-            for s in &mut f.slides {
-                if s.is_drawing_preview {
-                    if let Ok(result) = s.preview_rx.try_recv() {
-                        let pixels: &[u8] = result.pixels.data();
-                        s.preview = Some(Texture2D::from_rgba8(
-                            result.width as u16,
-                            result.height as u16,
-                            pixels,
-                        ));
-                    }
+
+            let slide = &mut f.slides[state.current_slide];
+            if slide.is_drawing_render {
+                if let Ok(result) = slide.render_rx.try_recv() {
+                    let pixels: &[u8] = result.pixels.data();
+                    slide.rendered = Some(Texture2D::from_rgba8(
+                        result.width as u16,
+                        result.height as u16,
+                        pixels,
+                    ));
+                    slide.is_drawing_render = false;
                 }
             }
-            let slide = &f.slides[state.current_slide];
 
             // TODO use pressed
-            let _texture_pressed = match slide.preview.clone() {
+            let _texture_pressed = match slide.rendered.clone() {
                 Some(i) => widgets::Texture::new(i.clone())
                     .position(Vec2::new(0., 0.))
                     .size(
@@ -145,34 +153,12 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
     });
 }
 
-/*
-fn draw_slide_preview(slide: &Slide, ui: &mut ui::Ui) {
-    Group::new(
-        hash!("slide", i),
-        Vec2::new(width - MARGIN * 2., SLIDE_PREVIEW_HEIGHT),
-    )
-    .layout(ui::Layout::Vertical)
-    .ui(ui, |ui| {
-        let data = &file.slides[i];
-        ui.label(Vec2::new(0., 0.), &format!("{}", data.title));
-        for body in 0..data.paragraphs.len() {
-            ui.label(
-                Vec2::new(0., 0. + 30. + 30. * body as f32),
-                &data.paragraphs[body],
-            );
-        }
-        let texture = match data.preview.clone() {
-            Some(i) => widgets::Texture::new(i.clone())
-                .position(Vec2::new(width - i.width() - MARGIN * 4., 0.))
-                .size(160., 90.)
-                .ui(ui),
-            None => false,
-        };
-    });
-}
-*/
-
-fn draw_slides_list(ui: &mut ui::Ui, file: &Presentation, width: f32, state: &mut editor::State) {
+fn draw_slides_list(
+    ui: &mut ui::Ui,
+    file: &mut Presentation,
+    width: f32,
+    state: &mut editor::State,
+) {
     for i in 0..file.slides.len() {
         Group::new(
             hash!("slide", i),
@@ -180,7 +166,20 @@ fn draw_slides_list(ui: &mut ui::Ui, file: &Presentation, width: f32, state: &mu
         )
         .layout(ui::Layout::Vertical)
         .ui(ui, |ui| {
-            let data = &file.slides[i];
+            let data = &mut file.slides[i];
+
+            if data.is_drawing_preview {
+                if let Ok(result) = data.preview_rx.try_recv() {
+                    let pixels: &[u8] = result.pixels.data();
+                    data.preview = Some(Texture2D::from_rgba8(
+                        result.width as u16,
+                        result.height as u16,
+                        pixels,
+                    ));
+                    data.is_drawing_preview = false;
+                }
+            }
+
             ui.label(Vec2::new(0., 0.), &format!("{}", data.content.title));
             for body in 0..data.content.paragraphs.len() {
                 ui.label(

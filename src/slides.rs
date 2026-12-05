@@ -14,14 +14,17 @@ use uuid::Uuid;
 use crate::expfile::PresentationConfig;
 pub struct Slide {
     pub content: SlideContent,
+    pub uuid: Uuid,
+
     pub preview: Option<Texture2D>,
-    pub rendered: Option<Texture2D>,
     pub preview_tx: Sender<RenderResult>,
     pub preview_rx: Receiver<RenderResult>,
+    pub is_drawing_preview: bool,
+
+    pub rendered: Option<Texture2D>,
     pub render_tx: Sender<RenderResult>,
     pub render_rx: Receiver<RenderResult>,
-    pub is_drawing_preview: bool,
-    pub uuid: Uuid,
+    pub is_drawing_render: bool,
 }
 #[derive(Clone)]
 pub struct SlideContent {
@@ -66,11 +69,12 @@ impl Slide {
             render_tx,
             uuid: Uuid::new_v4(),
             is_drawing_preview: false,
+            is_drawing_render: false,
         }
     }
 }
 
-pub fn render_preview(
+pub fn render(
     config: PresentationConfig,
     y_resolution: u32,
     slide_content: SlideContent,

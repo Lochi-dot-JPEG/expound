@@ -1,4 +1,4 @@
-use svgcompose::{Pc, Px, Rect};
+use svgcompose::{Px, Rect};
 
 use crate::slides::SlideAspect;
 
