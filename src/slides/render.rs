@@ -3,13 +3,13 @@ use resvg::{
     usvg::{self},
 };
 use svgcompose::{
-    File, Pc, Px, Rect,
+    File, Measure, Rect,
     elements::{Color, Rectangle, Text},
     units::Font,
 };
 
 use crate::{expfile::PresentationConfig, slides::*};
-use std::{iter::zip, println};
+use std::iter::zip;
 
 const FONT_DATA: &[u8] = include_bytes!("../NotoSerif-VariableFont_wdth,wght.ttf");
 const DEFAULT_FONT: Font = Font {
@@ -104,7 +104,12 @@ pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
     file.height(aspect.y);
 
     // Add background
-    let full_rect = Rect::new(Px(0.), Px(0.), Pc(100.), Pc(100.));
+    let full_rect = Rect::new(
+        Measure::px(0.),
+        Measure::px(0.),
+        Measure::px(aspect.x as f32),
+        Measure::px(aspect.y as f32),
+    );
     let background = Rectangle::new(full_rect).fill(Color::new(196, 196, 196));
     file.append_element(background.to_element());
 
@@ -116,8 +121,6 @@ pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
                 file.append_element(rectangle.to_element());
             }
             Element::Paragraph(text) => {
-                println!("adds text");
-
                 let rectangle = Rectangle::new(rect.clone()).fill(Color::new(255, 255, 255));
                 file.append_element(rectangle.to_element());
 

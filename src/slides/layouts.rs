@@ -1,4 +1,4 @@
-use svgcompose::{Px, Rect};
+use svgcompose::{Measure, Rect};
 
 use crate::slides::SlideAspect;
 
@@ -23,70 +23,70 @@ pub fn get_element_rects(
     match elements {
         0 => {}
         1 => rects.push(Rect::new(
-            Px(scaled_margin),
-            Px(scaled_margin),
-            Px(width - scaled_margin * 2.),
-            Px(height - scaled_margin * 2.),
+            Measure::px(scaled_margin),
+            Measure::px(scaled_margin),
+            Measure::px(width - scaled_margin * 2.),
+            Measure::px(height - scaled_margin * 2.),
         )),
         2 => {
             rects.push(Rect::new(
-                Px(scaled_margin),
-                Px(scaled_margin),
-                Px(split_pos - scaled_margin * 2.),
-                Px(height - scaled_margin * 2.),
+                Measure::px(scaled_margin),
+                Measure::px(scaled_margin),
+                Measure::px(split_pos - scaled_margin * 2.),
+                Measure::px(height - scaled_margin * 2.),
             ));
             rects.push(Rect::new(
-                Px(split_pos + scaled_margin),
-                Px(scaled_margin),
-                Px(split_pos - scaled_margin * 2.),
-                Px(height - scaled_margin * 2.),
+                Measure::px(split_pos + scaled_margin),
+                Measure::px(scaled_margin),
+                Measure::px(split_pos - scaled_margin * 2.),
+                Measure::px(height - scaled_margin * 2.),
             ));
         }
         3 => {
             rects.push(Rect::new(
-                Px(scaled_margin),
-                Px(scaled_margin),
-                Px(split_pos - scaled_margin * 2.),
-                Px(height - scaled_margin * 2.),
+                Measure::px(scaled_margin),
+                Measure::px(scaled_margin),
+                Measure::px(split_pos - scaled_margin * 2.),
+                Measure::px(height - scaled_margin * 2.),
             ));
             rects.push(Rect::new(
-                Px(split_pos + scaled_margin),
-                Px(scaled_margin),
-                Px(split_pos - scaled_margin * 2.),
-                Px(height / 2. - scaled_margin * 2.),
+                Measure::px(split_pos + scaled_margin),
+                Measure::px(scaled_margin),
+                Measure::px(split_pos - scaled_margin * 2.),
+                Measure::px(height / 2. - scaled_margin * 2.),
             ));
             rects.push(Rect::new(
-                Px(split_pos + scaled_margin),
-                Px(height / 2. + scaled_margin),
-                Px(split_pos - scaled_margin * 2.),
-                Px(height / 2. - scaled_margin * 2.),
+                Measure::px(split_pos + scaled_margin),
+                Measure::px(height / 2. + scaled_margin),
+                Measure::px(split_pos - scaled_margin * 2.),
+                Measure::px(height / 2. - scaled_margin * 2.),
             ));
         }
 
         4 => {
             rects.push(Rect::new(
-                Px(scaled_margin),
-                Px(scaled_margin),
-                Px(split_pos - scaled_margin * 2.),
-                Px(height / 2. - scaled_margin * 2.),
+                Measure::px(scaled_margin),
+                Measure::px(scaled_margin),
+                Measure::px(split_pos - scaled_margin * 2.),
+                Measure::px(height / 2. - scaled_margin * 2.),
             ));
             rects.push(Rect::new(
-                Px(scaled_margin),
-                Px(height / 2. + scaled_margin),
-                Px(split_pos - scaled_margin * 2.),
-                Px(height / 2. - scaled_margin * 2.),
+                Measure::px(scaled_margin),
+                Measure::px(height / 2. + scaled_margin),
+                Measure::px(split_pos - scaled_margin * 2.),
+                Measure::px(height / 2. - scaled_margin * 2.),
             ));
             rects.push(Rect::new(
-                Px(split_pos + scaled_margin),
-                Px(scaled_margin),
-                Px(split_pos - scaled_margin * 2.),
-                Px(height / 2. - scaled_margin * 2.),
+                Measure::px(split_pos + scaled_margin),
+                Measure::px(scaled_margin),
+                Measure::px(split_pos - scaled_margin * 2.),
+                Measure::px(height / 2. - scaled_margin * 2.),
             ));
             rects.push(Rect::new(
-                Px(split_pos + scaled_margin),
-                Px(height / 2. + scaled_margin),
-                Px(split_pos - scaled_margin * 2.),
-                Px(height / 2. - scaled_margin * 2.),
+                Measure::px(split_pos + scaled_margin),
+                Measure::px(height / 2. + scaled_margin),
+                Measure::px(split_pos - scaled_margin * 2.),
+                Measure::px(height / 2. - scaled_margin * 2.),
             ));
         }
         _ => println!("Too many elements"),
