@@ -4,12 +4,17 @@ use resvg::{
 };
 use svgcompose::{
     File, Measure, Rect,
-    elements::{Color, Rectangle, Text},
+    elements::{Color, Element, Rectangle, Text},
     units::Font,
 };
 
 use crate::{expfile::PresentationConfig, slides::*};
 use std::iter::zip;
+
+enum SlideElement {
+    Paragraph(String),
+    Image(String),
+}
 
 const FONT_DATA: &[u8] = include_bytes!("../NotoSerif-VariableFont_wdth,wght.ttf");
 const DEFAULT_FONT: Font = Font {
@@ -18,11 +23,6 @@ const DEFAULT_FONT: Font = Font {
     weight: None,
     style: None,
 };
-
-enum Element {
-    Image(String),
-    Paragraph(String),
-}
 
 pub fn render_slide(
     slide_content: SlideContent,
@@ -83,14 +83,14 @@ pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> RenderResu
 pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
     // Parse elements from slide
     let mut element_count = 0;
-    let mut elements: Vec<Element> = Vec::new();
+    let mut elements: Vec<SlideElement> = Vec::new();
     for p in &slide.paragraphs {
         element_count += 1;
-        elements.push(Element::Paragraph(String::from(p)));
+        elements.push(SlideElement::Paragraph(String::from(p)));
     }
     for i in &slide.images {
         element_count += 1;
-        elements.push(Element::Paragraph(String::from(&i.uri)));
+        elements.push(SlideElement::Paragraph(String::from(&i.uri)));
     }
 
     // Calculate layout
@@ -99,9 +99,7 @@ pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
     // TODO draw title separately from other arranged elements
 
     // Create svg file
-    let mut file = File::new();
-    file.width(aspect.x);
-    file.height(aspect.y);
+    let mut file = File::new(aspect.x, aspect.y);
 
     // Add background
     let full_rect = Rect::new(
@@ -111,21 +109,21 @@ pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
         Measure::px(aspect.y as f32),
     );
     let background = Rectangle::new(full_rect).fill(Color::new(196, 196, 196));
-    file.append_element(background.to_element());
+    file.append_element(Element::new(background));
 
     // Loop through pairs of each element and its respective rect and add it to the svg file
     for (element, rect) in zip(elements, layout_rects) {
         match element {
-            Element::Image(_uri) => {
+            SlideElement::Image(_uri) => {
                 let rectangle = Rectangle::new(rect);
-                file.append_element(rectangle.to_element());
+                file.append_element(Element::new(rectangle));
             }
-            Element::Paragraph(text) => {
+            SlideElement::Paragraph(text) => {
                 let rectangle = Rectangle::new(rect.clone()).fill(Color::new(255, 255, 255));
-                file.append_element(rectangle.to_element());
+                file.append_element(Element::new(rectangle));
 
-                let text = Text::new(rect, text.clone(), &DEFAULT_FONT);
-                file.append_element(text.to_element());
+                let text = Element::new(Text::new(rect, text.clone(), &DEFAULT_FONT));
+                file.append_element(text);
             }
         }
     }
