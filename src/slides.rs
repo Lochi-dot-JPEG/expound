@@ -6,7 +6,7 @@ use std::sync::{
 use macroquad::texture::Texture2D;
 
 mod layouts;
-mod render;
+pub mod render;
 use resvg::tiny_skia::Pixmap;
 use uuid::Uuid;
 
@@ -74,7 +74,7 @@ impl Slide {
     }
 }
 
-pub fn render(
+pub fn render_slide_threaded(
     config: PresentationConfig,
     y_resolution: u32,
     slide_content: SlideContent,

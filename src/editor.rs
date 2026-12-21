@@ -1,4 +1,4 @@
-use crate::slides::render;
+use crate::slides::render_slide_threaded;
 use crate::{Arguments, Presentation, expfile, slides};
 use macroquad::prelude::*;
 
@@ -57,7 +57,7 @@ fn render_needed_full(file: &mut Option<Presentation>, state: &State) {
             let slide = &mut f.slides[state.current_slide];
             if slide.rendered.is_none() && !slide.is_drawing_render {
                 slide.is_drawing_render = true;
-                render(
+                render_slide_threaded(
                     f.config.clone(),
                     SLIDE_RENDER_HEIGHT,
                     slide.content.clone(),
@@ -73,7 +73,7 @@ fn render_needed_previews(file: &mut Option<Presentation>) {
         for slide in &mut f.slides {
             if slide.preview.is_none() && !slide.is_drawing_preview {
                 slide.is_drawing_preview = true;
-                slides::render(
+                slides::render_slide_threaded(
                     f.config.clone(),
                     SLIDE_PREVIEW_HEIGHT as u32,
                     slide.content.clone(),

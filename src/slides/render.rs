@@ -8,8 +8,11 @@ use svgcompose::{
     units::Font,
 };
 
-use crate::{expfile::PresentationConfig, slides::*};
-use std::iter::zip;
+use crate::{
+    expfile::{self, PresentationConfig},
+    slides::*,
+};
+use std::{iter::zip, process::exit, thread::sleep, time::Duration};
 
 enum SlideElement {
     Paragraph(String),
@@ -40,6 +43,47 @@ pub fn render_slide(
     let _ = slide_sender.send(texture); // TODO handle errors
 }
 
+pub fn render_file(path: &str, y_resolution: u32) {
+    let file = expfile::load_file(path).expect("File load failure {msg}");
+
+    let mut done = 0;
+    let mut total = 0;
+
+    let mut ordered_slides = Vec::new();
+    for slide in &file.slides {
+        let content = slide.content.clone();
+        let preview_sender = slide.preview_tx.clone();
+        let config = file.config.clone();
+        std::thread::spawn(move || {
+            render::render_slide(content, preview_sender, &config, y_resolution);
+        });
+        total += 1;
+        ordered_slides.push(slide);
+    }
+    loop {
+        sleep(Duration::from_millis(10));
+        for i in 0..ordered_slides.len() {
+            let slide = &ordered_slides[i];
+            if let Ok(result) = slide.preview_rx.try_recv() {
+                let path = format!("{i}.png");
+                result
+                    .pixels
+                    .save_png(&path)
+                    .expect(&format!("Could not save the rendered image at {path}"));
+                done += 1;
+                render_progress_bar(done, total);
+            }
+        }
+        if done == total {
+            exit(0);
+        }
+    }
+}
+
+fn render_progress_bar(done: i32, total: i32) {
+    println!("Rendering slides: {}/{} completed", done, total)
+}
+
 pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> RenderResult {
     let tree = {
         let mut opt = usvg::Options {
@@ -47,14 +91,16 @@ pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> RenderResu
             resources_dir: std::fs::canonicalize("./").ok(),
             ..usvg::Options::default()
         };
-        //opt.fontdb_mut().load_system_fonts();
         opt.fontdb_mut().load_font_data(FONT_DATA.to_vec());
-
-        for face in opt.fontdb_mut().faces() {
-            for f in &face.families {
-                println!("{}", f.0);
+        #[cfg(debug_assertions)]
+        {
+            for face in opt.fontdb_mut().faces() {
+                for f in &face.families {
+                    println!("{}", f.0);
+                }
             }
         }
+
         usvg::Tree::from_data(svg_data, &opt).unwrap()
     };
 
@@ -130,6 +176,9 @@ pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
     }
 
     let render = file.render();
-    println!("\n{render}\n");
+    #[cfg(debug_assertions)]
+    {
+        println!("\n{render}\n");
+    }
     render
 }
