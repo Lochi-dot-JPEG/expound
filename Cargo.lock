@@ -178,7 +178,6 @@ dependencies = [
  "resvg",
  "svg",
  "svgcompose",
- "ttf-parser",
  "uuid",
 ]
 
@@ -908,6 +907,7 @@ name = "svgcompose"
 version = "0.1.0"
 dependencies = [
  "itertools",
+ "ttf-parser",
 ]
 
 [[package]]

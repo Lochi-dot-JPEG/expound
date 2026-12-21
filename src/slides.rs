@@ -7,7 +7,6 @@ use macroquad::texture::Texture2D;
 
 mod layouts;
 mod render;
-mod render_text;
 use resvg::tiny_skia::Pixmap;
 use uuid::Uuid;
 
@@ -45,14 +44,15 @@ impl Slide {
 
         let title: String;
         let mut paragraphs: Vec<String> = Vec::new();
-        if text_blocks.len() > 1 {
-            title = String::from(text_blocks[0]);
-            for i in text_blocks[1..].iter() {
-                paragraphs.push(String::from(*i));
-            }
-        } else {
-            title = String::from("");
+
+        for i in text_blocks.iter() {
+            paragraphs.push(String::from(*i));
         }
+        /*if text_blocks.len() > 1 {
+            title = String::from(text_blocks[0]);
+        } else {
+        } TODO readd titles using another syntax */
+        title = String::from("");
         let (preview_tx, preview_rx) = channel(); // Create texture receiver and sender
         let (render_tx, render_rx) = channel(); // Create texture receiver and sender
         Slide {
