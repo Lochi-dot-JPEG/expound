@@ -4,7 +4,7 @@ use resvg::{
 };
 use svgcompose::{
     File, Measure, Rect,
-    elements::{Color, Element, Rectangle, Text},
+    elements::{Color, Element, Image, Rectangle, Text},
     units::Font,
 };
 
@@ -44,9 +44,7 @@ pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> RenderResu
     let tree = {
         let mut opt = usvg::Options {
             // TODO set to the temporary folder of the loaded file
-            resources_dir: std::fs::canonicalize("./")
-                .ok()
-                .and_then(|p| p.parent().map(|p| p.to_path_buf())),
+            resources_dir: std::fs::canonicalize("./").ok(),
             ..usvg::Options::default()
         };
         //opt.fontdb_mut().load_system_fonts();
@@ -57,9 +55,9 @@ pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> RenderResu
                 println!("{}", f.0);
             }
         }
-
         usvg::Tree::from_data(svg_data, &opt).unwrap()
     };
+
     let pixmap_size = tree.size().to_int_size();
     let p_width = pixmap_size.width() as f32;
     let p_height = pixmap_size.height() as f32;
@@ -91,7 +89,7 @@ pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
     }
     for i in &slide.images {
         element_count += 1;
-        elements.push(SlideElement::Paragraph(String::from(&i.uri)));
+        elements.push(SlideElement::Image(String::from(&i.uri)));
     }
 
     // Calculate layout
@@ -115,9 +113,11 @@ pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
     // Loop through pairs of each element and its respective rect and add it to the svg file
     for (element, rect) in zip(elements, layout_rects) {
         match element {
-            SlideElement::Image(_uri) => {
+            SlideElement::Image(uri) => {
                 let rectangle = Rectangle::new(rect);
+                let img = Image::new(rect, uri);
                 file.append_element(Element::new(rectangle));
+                file.append_element(Element::new(img));
             }
             SlideElement::Paragraph(text) => {
                 let rectangle = Rectangle::new(rect.clone()).fill(Color::new(255, 255, 255));
@@ -130,6 +130,6 @@ pub fn draw_to_svg(slide: &SlideContent, aspect: &SlideAspect) -> String {
     }
 
     let render = file.render();
-    println!("{render}");
+    println!("\n{render}\n");
     render
 }
