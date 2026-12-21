@@ -1,5 +1,7 @@
 use crate::slides::render_slide_threaded;
 use crate::{Arguments, Presentation, expfile, slides};
+use macroquad::conf::Conf;
+use macroquad::miniquad::conf::{LinuxBackend::WaylandWithX11Fallback, Platform};
 use macroquad::prelude::*;
 
 use crate::editor;
@@ -24,8 +26,23 @@ const SLIDE_PREVIEW_HEIGHT: f32 = 90.;
 const SLIDE_PREVIEW_WIDTH: f32 = 160.;
 const SLIDE_PREVIEW_BOX_HEIGHT: f32 = SLIDE_PREVIEW_HEIGHT + MARGIN * 2.;
 const SCROLLBAR_WIDTH: f32 = 12.;
+const APP_NAME: &str = "Expound";
 
-#[macroquad::main("Expound")]
+fn window_conf() -> Conf {
+    Conf {
+        miniquad_conf: miniquad::conf::Conf {
+            window_title: String::from(APP_NAME),
+            platform: Platform {
+                linux_backend: WaylandWithX11Fallback,
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+#[macroquad::main(window_conf)]
 pub async fn main() {
     let args: Vec<String> = env::args().collect();
 
