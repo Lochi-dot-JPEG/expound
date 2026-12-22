@@ -23,7 +23,7 @@ const FONT_DATA: &[u8] = include_bytes!("../NotoSerif-VariableFont_wdth,wght.ttf
 const DEFAULT_FONT: Font = Font {
     data: FONT_DATA,
     family: Some("Noto Serif"),
-    size: 0.5,
+    size: 5.,
     weight: None,
     style: None,
 };
