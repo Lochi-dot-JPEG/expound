@@ -3,6 +3,7 @@ use crate::{Arguments, Presentation, expfile, slides};
 use macroquad::conf::Conf;
 use macroquad::miniquad::conf::{LinuxBackend::WaylandWithX11Fallback, Platform};
 use macroquad::prelude::*;
+use macroquad::ui::widgets::Window;
 
 use crate::editor;
 use macroquad::ui::Skin;
@@ -16,6 +17,7 @@ use std::env;
 #[derive(Default)]
 struct State {
     current_slide: usize, // TODO use uuid for this for rearranging slide list
+    editor_text: String,  // TODO remove
 }
 
 const SIDEBAR_PROPORTION: f32 = 0.33;
@@ -48,7 +50,10 @@ fn window_conf() -> Conf {
 pub async fn main() {
     let args: Vec<String> = env::args().collect();
 
-    let mut state = State { current_slide: 0 };
+    let mut state = State {
+        current_slide: 0,
+        editor_text: String::from("Placeholder edit text"),
+    };
     let skin = create_skin();
     let mut file: Option<Presentation>;
     let mut arguments = Arguments::default();
@@ -140,39 +145,60 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
     )
     .titlebar(false)
     .movable(false)
-    .ui(&mut *root_ui(), |ui| match &mut file {
-        Some(f) => {
-            if state.current_slide >= f.slides.len() {
-                state.current_slide = f.slides.len() - 1;
-            }
-
-            let slide = &mut f.slides[state.current_slide];
-            if slide.is_drawing_render {
-                if let Ok(result) = slide.render_rx.try_recv() {
-                    let pixels: &[u8] = result.pixels.data();
-                    slide.rendered = Some(Texture2D::from_rgba8(
-                        result.width as u16,
-                        result.height as u16,
-                        pixels,
-                    ));
-                    slide.is_drawing_render = false;
+    .ui(&mut *root_ui(), |ui| {
+        match &mut file {
+            Some(f) => {
+                if state.current_slide >= f.slides.len() {
+                    state.current_slide = f.slides.len() - 1;
                 }
-            }
 
-            // TODO use pressed
-            let _texture_pressed = match slide.rendered.clone() {
-                Some(i) => widgets::Texture::new(i.clone())
-                    .position(Vec2::new(0., 0.))
-                    .size(
-                        slide_preview_width,
-                        slide_preview_width / f.config.aspect.x as f32 * f.config.aspect.y as f32,
-                    )
-                    .ui(ui),
-                None => false,
-            };
+                let slide = &mut f.slides[state.current_slide];
+                if slide.is_drawing_render {
+                    if let Ok(result) = slide.render_rx.try_recv() {
+                        let pixels: &[u8] = result.pixels.data();
+                        slide.rendered = Some(Texture2D::from_rgba8(
+                            result.width as u16,
+                            result.height as u16,
+                            pixels,
+                        ));
+                        slide.is_drawing_render = false;
+                    }
+                }
+
+                // TODO use pressed
+                //
+                let preview_height =
+                    slide_preview_width / f.config.aspect.x as f32 * f.config.aspect.y as f32;
+                let _texture_pressed = match slide.rendered.clone() {
+                    Some(i) => widgets::Texture::new(i.clone())
+                        .position(Vec2::new(0., 0.))
+                        .size(slide_preview_width, preview_height)
+                        .ui(ui),
+                    None => false,
+                };
+
+                Group::new(
+                    hash!("rightside"),
+                    vec2(slide_preview_panel_width, height - preview_height),
+                )
+                .position(vec2(0., preview_height))
+                .ui(ui, |ui| {
+                    ui.editbox(
+                        hash!(),
+                        Vec2::new(
+                            slide_preview_width - MARGIN,
+                            height - preview_height - MARGIN * 4.,
+                        ),
+                        &mut state.editor_text,
+                    );
+                });
+            }
+            None {} => {}
         }
-        None {} => {}
     });
+
+    // Text Editor
+    //
 }
 
 fn draw_slides_list(
