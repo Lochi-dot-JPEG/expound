@@ -24,6 +24,8 @@ const MARGIN: f32 = 12.;
 const SLIDE_RENDER_HEIGHT: u32 = 1080; // TODO consider making this dynamic based on display resolution
 const SLIDE_PREVIEW_HEIGHT: f32 = 90.;
 const SLIDE_PREVIEW_WIDTH: f32 = 160.;
+const SLIDE_PREVIEW_SIDE_WIDTH: f32 = 8.;
+
 const SLIDE_PREVIEW_BOX_HEIGHT: f32 = SLIDE_PREVIEW_HEIGHT + MARGIN * 2.;
 const SCROLLBAR_WIDTH: f32 = 12.;
 const APP_NAME: &str = "Expound";
@@ -106,7 +108,10 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
     let width = window::screen_width();
     let height = window::screen_height();
 
-    let sidebar_width = f32::min(SIDEBAR_MAX_SIZE, width * SIDEBAR_PROPORTION);
+    let sidebar_width = f32::min(
+        SIDEBAR_MAX_SIZE,
+        SLIDE_PREVIEW_WIDTH + SLIDE_PREVIEW_SIDE_WIDTH + MARGIN * 6.,
+    );
 
     // Slide list
 
@@ -197,13 +202,7 @@ fn draw_slides_list(
                 }
             }
 
-            ui.label(Vec2::new(0., 0.), &format!("{}", data.content.title));
-            for body in 0..data.content.paragraphs.len() {
-                ui.label(
-                    Vec2::new(0., 0. + 30. + 30. * body as f32),
-                    &data.content.paragraphs[body],
-                );
-            }
+            ui.label(Vec2::new(0., 0.), &format!("{}.", i + 1));
             let texture = match data.preview.clone() {
                 Some(i) => widgets::Texture::new(i.clone())
                     .position(Vec2::new(width - SLIDE_PREVIEW_WIDTH - MARGIN * 4., 0.))
