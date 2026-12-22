@@ -13,6 +13,7 @@ use uuid::Uuid;
 use crate::expfile::PresentationConfig;
 pub struct Slide {
     pub content: SlideContent,
+    pub content_markup: String,
     pub uuid: Uuid,
 
     pub preview: Option<Texture2D>,
@@ -32,6 +33,16 @@ pub struct SlideContent {
     pub images: Vec<SlideImage>,
 }
 
+impl SlideContent {
+    pub fn empty() -> SlideContent {
+        SlideContent {
+            title: String::from(""),
+            paragraphs: Vec::new(),
+            images: Vec::new(),
+        }
+    }
+}
+
 pub struct RenderResult {
     pub width: u32,
     pub height: u32,
@@ -39,28 +50,46 @@ pub struct RenderResult {
 }
 
 impl Slide {
-    pub fn new(text_blocks: Vec<&str>, images: Vec<SlideImage>) -> Slide {
-        // TODO check that uri is valid
+    pub fn render_from_markup(&mut self) {
+        let mut text_slices: Vec<&str> = vec![];
+        let mut images: Vec<SlideImage> = Vec::new();
+        for line in self.content_markup.split("\n").map(|a| a.trim()) {
+            if line.is_empty() {
+                continue;
+            }
+            let first = line.chars().next().unwrap();
+            let last = line.chars().last().unwrap();
+            if first == '[' && last == ']' {
+                let new_image = SlideImage::new(&line[1..line.len() - 1]);
+                images.push(new_image);
+            } else {
+                text_slices.push(line);
+            }
+        }
 
         let title: String;
         let mut paragraphs: Vec<String> = Vec::new();
 
-        for i in text_blocks.iter() {
+        for i in text_slices.iter() {
             paragraphs.push(String::from(*i));
         }
-        /*if text_blocks.len() > 1 {
-            title = String::from(text_blocks[0]);
-        } else {
-        } TODO readd titles using another syntax */
+        // TODO read titles using another syntax
         title = String::from("");
+
+        self.content = SlideContent {
+            title,
+            paragraphs,
+            images,
+        };
+    }
+    pub fn new(content_markup: String) -> Slide {
+        // TODO check that uri is valid
+
         let (preview_tx, preview_rx) = channel(); // Create texture receiver and sender
         let (render_tx, render_rx) = channel(); // Create texture receiver and sender
-        Slide {
-            content: SlideContent {
-                title,
-                paragraphs,
-                images,
-            },
+        let mut new_slide = Slide {
+            content_markup,
+            content: SlideContent::empty(),
             preview: None,
             rendered: None,
             preview_rx,
@@ -70,7 +99,9 @@ impl Slide {
             uuid: Uuid::new_v4(),
             is_drawing_preview: false,
             is_drawing_render: false,
-        }
+        };
+        new_slide.render_from_markup();
+        new_slide
     }
 }
 

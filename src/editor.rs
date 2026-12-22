@@ -165,8 +165,6 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
                     }
                 }
 
-                // TODO use pressed
-                //
                 let preview_height =
                     slide_preview_width / f.config.aspect.x as f32 * f.config.aspect.y as f32;
                 let _texture_pressed = match slide.rendered.clone() {
@@ -177,28 +175,32 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
                     None => false,
                 };
 
+                // Text Editor
                 Group::new(
                     hash!("rightside"),
                     vec2(slide_preview_panel_width, height - preview_height),
                 )
                 .position(vec2(0., preview_height))
                 .ui(ui, |ui| {
-                    ui.editbox(
+                    let edited = ui.editbox(
                         hash!(),
                         Vec2::new(
                             slide_preview_width - MARGIN,
                             height - preview_height - MARGIN * 4.,
                         ),
-                        &mut state.editor_text,
+                        &mut slide.content_markup,
                     );
+                    if edited {
+                        slide.render_from_markup();
+                        slide.rendered = None;
+                        slide.preview = None;
+                        // TODO cancel in progress renders as well
+                    }
                 });
             }
             None {} => {}
         }
     });
-
-    // Text Editor
-    //
 }
 
 fn draw_slides_list(

@@ -36,20 +36,5 @@ pub fn load_file(filename: &str) -> Result<Presentation, io::Error> {
 
 /// Parses a slide from markup
 fn parse_slide(text: &str) -> Slide {
-    let mut text_slices: Vec<&str> = vec![];
-    let mut images: Vec<SlideImage> = Vec::new();
-    for line in text.split("\n").map(|a| a.trim()) {
-        if line.is_empty() {
-            continue;
-        }
-        let first = line.chars().next().unwrap();
-        let last = line.chars().last().unwrap();
-        if first == '[' && last == ']' {
-            let new_image = SlideImage::new(&line[1..line.len() - 1]);
-            images.push(new_image);
-        } else {
-            text_slices.push(line);
-        }
-    }
-    Slide::new(text_slices, images)
+    Slide::new(String::from(text))
 }
