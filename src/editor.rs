@@ -265,6 +265,8 @@ fn create_skin() -> Skin {
         .color_hovered(BACKGROUND)
         .color_selected(BACKGROUND)
         .color_selected_hovered(BACKGROUND)
+        .font(font::FONT_DATA)
+        .unwrap()
         .margin(RectOffset {
             left: MARGIN,
             right: MARGIN,
@@ -280,6 +282,8 @@ fn create_skin() -> Skin {
             bottom: MARGIN,
             top: MARGIN,
         })
+        .font(font::FONT_DATA)
+        .unwrap()
         .color(Color::from_rgba(34, 34, 34, 68))
         .color_hovered(Color::from_rgba(34, 153, 34, 68))
         .color_selected(Color::from_rgba(34, 34, 255, 255))
@@ -299,10 +303,16 @@ fn create_skin() -> Skin {
         .color_selected_hovered(Color::from_rgba(55, 55, 55, 68))
         .build();
     */
-    let label_style = root_ui().style_builder().build();
+    let label_style = root_ui()
+        .style_builder()
+        .font(font::FONT_DATA)
+        .unwrap()
+        .font_size(18)
+        .build();
     Skin {
         window_style,
         scroll_width: SCROLLBAR_WIDTH,
+        editbox_style: label_style.clone(),
         label_style,
         group_style,
         margin: 2.,

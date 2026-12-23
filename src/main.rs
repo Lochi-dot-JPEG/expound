@@ -1,5 +1,6 @@
 mod editor;
 mod expfile;
+mod font;
 mod slides;
 
 use crate::slides::render::render_file;

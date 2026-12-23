@@ -10,6 +10,7 @@ use svgcompose::{
 
 use crate::{
     expfile::{self, PresentationConfig},
+    font,
     slides::*,
 };
 use std::{iter::zip, process::exit, thread::sleep, time::Duration};
@@ -19,9 +20,8 @@ enum SlideElement {
     Image(String),
 }
 
-const FONT_DATA: &[u8] = include_bytes!("../NotoSerif-VariableFont_wdth,wght.ttf");
 const DEFAULT_FONT: Font = Font {
-    data: FONT_DATA,
+    data: font::FONT_DATA,
     family: Some("Noto Serif"),
     size: 5.,
     weight: None,
@@ -93,7 +93,7 @@ pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> RenderResu
             resources_dir: std::fs::canonicalize("./").ok(),
             ..usvg::Options::default()
         };
-        opt.fontdb_mut().load_font_data(FONT_DATA.to_vec());
+        opt.fontdb_mut().load_font_data(font::FONT_DATA.to_vec());
         #[cfg(debug_assertions)]
         {
             for face in opt.fontdb_mut().faces() {
