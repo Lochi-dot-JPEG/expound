@@ -1,5 +1,5 @@
 use crate::slides::render_slide_threaded;
-use crate::{Arguments, Presentation, expfile, slides};
+use crate::{Arguments, Presentation, expfile, font, slides};
 use macroquad::conf::Conf;
 use macroquad::miniquad::conf::{LinuxBackend::WaylandWithX11Fallback, Platform};
 use macroquad::prelude::*;
@@ -18,6 +18,7 @@ use std::env;
 struct State {
     current_slide: usize, // TODO use uuid for this for rearranging slide list
     editor_text: String,  // TODO remove
+    render_counter: u64,
 }
 
 const SIDEBAR_PROPORTION: f32 = 0.33;
@@ -51,6 +52,7 @@ pub async fn main() {
     let args: Vec<String> = env::args().collect();
 
     let mut state = State {
+        render_counter: 0,
         current_slide: 0,
         editor_text: String::from("Placeholder edit text"),
     };
@@ -68,40 +70,45 @@ pub async fn main() {
     loop {
         root_ui().push_skin(&skin);
         draw(&mut file, &mut state);
-        render_needed_previews(&mut file);
-        render_needed_full(&mut file, &state);
+        render_needed_previews(&mut file, &mut state);
+        render_needed_full(&mut file, &mut state);
         root_ui().pop_skin();
         next_frame().await;
     }
 }
 
-fn render_needed_full(file: &mut Option<Presentation>, state: &State) {
+fn render_needed_full(file: &mut Option<Presentation>, state: &mut State) {
     if let Some(f) = file {
         if f.slides.len() >= state.current_slide {
             let slide = &mut f.slides[state.current_slide];
-            if slide.rendered.is_none() && !slide.is_drawing_render {
+            if slide.needs_render_redraw || (slide.rendered.is_none() && !slide.is_drawing_render) {
                 slide.is_drawing_render = true;
+                slide.needs_render_redraw = false;
                 render_slide_threaded(
                     f.config.clone(),
                     SLIDE_RENDER_HEIGHT,
                     slide.content.clone(),
                     slide.render_tx.clone(),
+                    &mut state.render_counter,
                 );
             }
         }
     }
 }
 
-fn render_needed_previews(file: &mut Option<Presentation>) {
+fn render_needed_previews(file: &mut Option<Presentation>, state: &mut State) {
     if let Some(f) = file {
         for slide in &mut f.slides {
-            if slide.preview.is_none() && !slide.is_drawing_preview {
+            if slide.needs_preview_redraw || (slide.preview.is_none() && !slide.is_drawing_preview)
+            {
                 slide.is_drawing_preview = true;
+                slide.needs_preview_redraw = false;
                 slides::render_slide_threaded(
                     f.config.clone(),
                     SLIDE_PREVIEW_HEIGHT as u32,
                     slide.content.clone(),
                     slide.preview_tx.clone(),
+                    &mut state.render_counter,
                 );
             }
         }
@@ -153,16 +160,18 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
                 }
 
                 let slide = &mut f.slides[state.current_slide];
-                if slide.is_drawing_render {
-                    if let Ok(result) = slide.render_rx.try_recv() {
+
+                if let Ok(result) = slide.render_rx.try_recv() {
+                    if result.counter_index > slide.render_render_index {
                         let pixels: &[u8] = result.pixels.data();
                         slide.rendered = Some(Texture2D::from_rgba8(
                             result.width as u16,
                             result.height as u16,
                             pixels,
                         ));
-                        slide.is_drawing_render = false;
+                        slide.render_render_index = result.counter_index;
                     }
+                    slide.is_drawing_render = false;
                 }
 
                 let preview_height =
@@ -192,8 +201,8 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
                     );
                     if edited {
                         slide.render_from_markup();
-                        slide.rendered = None;
-                        slide.preview = None;
+                        slide.needs_preview_redraw = true;
+                        slide.needs_render_redraw = true;
                         // TODO cancel in progress renders as well
                     }
                 });
@@ -218,15 +227,16 @@ fn draw_slides_list(
         .ui(ui, |ui| {
             let data = &mut file.slides[i];
 
-            if data.is_drawing_preview {
-                if let Ok(result) = data.preview_rx.try_recv() {
+            //if data.is_drawing_preview {
+            if let Ok(result) = data.preview_rx.try_recv() {
+                if result.counter_index > data.preview_render_index {
                     let pixels: &[u8] = result.pixels.data();
                     data.preview = Some(Texture2D::from_rgba8(
                         result.width as u16,
                         result.height as u16,
                         pixels,
                     ));
-                    data.is_drawing_preview = false;
+                    data.preview_render_index = result.counter_index;
                 }
             }
 

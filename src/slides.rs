@@ -20,10 +20,14 @@ pub struct Slide {
     pub preview_tx: Sender<RenderResult>,
     pub preview_rx: Receiver<RenderResult>,
     pub is_drawing_preview: bool,
+    pub needs_preview_redraw: bool,
+    pub needs_render_redraw: bool,
 
     pub rendered: Option<Texture2D>,
     pub render_tx: Sender<RenderResult>,
     pub render_rx: Receiver<RenderResult>,
+    pub render_render_index: u64,
+    pub preview_render_index: u64,
     pub is_drawing_render: bool,
 }
 #[derive(Clone)]
@@ -47,6 +51,7 @@ pub struct RenderResult {
     pub width: u32,
     pub height: u32,
     pub pixels: Arc<Pixmap>,
+    pub counter_index: u64,
 }
 
 impl Slide {
@@ -99,6 +104,10 @@ impl Slide {
             uuid: Uuid::new_v4(),
             is_drawing_preview: false,
             is_drawing_render: false,
+            needs_preview_redraw: true,
+            needs_render_redraw: false,
+            render_render_index: 0,
+            preview_render_index: 0,
         };
         new_slide.render_from_markup();
         new_slide
@@ -110,9 +119,12 @@ pub fn render_slide_threaded(
     y_resolution: u32,
     slide_content: SlideContent,
     sender: Sender<RenderResult>,
+    render_counter: &mut u64,
 ) {
+    *render_counter += 1;
+    let counter = *render_counter;
     std::thread::spawn(move || {
-        render::render_slide(slide_content, sender, &config, y_resolution);
+        render::render_slide(slide_content, sender, &config, y_resolution, counter);
     });
 }
 

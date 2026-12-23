@@ -33,13 +33,15 @@ pub fn render_slide(
     slide_sender: Sender<RenderResult>,
     config: &PresentationConfig,
     y_resolution: u32,
+    counter_index: u64,
 ) {
     let svg_data = draw_to_svg(&slide_content, &config.aspect).into_bytes();
-    let texture = load_svg_to_image(
+    let mut texture = load_svg_to_image(
         &svg_data,
         y_resolution / config.aspect.y * config.aspect.x,
         y_resolution,
     );
+    texture.counter_index = counter_index;
     let _ = slide_sender.send(texture); // TODO handle errors
 }
 
@@ -55,7 +57,7 @@ pub fn render_file(path: &str, y_resolution: u32) {
         let preview_sender = slide.preview_tx.clone();
         let config = file.config.clone();
         std::thread::spawn(move || {
-            render::render_slide(content, preview_sender, &config, y_resolution);
+            render::render_slide(content, preview_sender, &config, y_resolution, 1);
         });
         total += 1;
         ordered_slides.push(slide);
@@ -122,6 +124,7 @@ pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> RenderResu
         width,
         height,
         pixels: pixmap_arc,
+        counter_index: 0,
     };
 }
 
