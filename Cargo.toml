@@ -12,6 +12,10 @@ resvg = "0.48.1"
 svg = "0.18.0"
 svgcompose = { path = "svgcompose" }
 
+[patch.crates-io]
+miniquad = { git = 'https://github.com/not-fl3/miniquad', rev = "b09486b9af1089bd6d19f11455ee7e8566b96129" }
+# Bumped version to fix dragging and dropping files on x11
+
 [dependencies.uuid]
 version = "1.28.0"
 features = ["v4"]

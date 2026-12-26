@@ -1,8 +1,6 @@
 use crate::slides::render::render_file;
 use crate::slides::{Slide, render_slide_threaded};
 use crate::{Arguments, Presentation, expfile, font, slides};
-use macroquad::conf::Conf;
-use macroquad::miniquad::conf::{LinuxBackend::WaylandWithX11Fallback, Platform};
 use macroquad::ui::widgets::Button;
 use macroquad::{input, prelude::*};
 
@@ -35,39 +33,18 @@ const BACKGROUND: Color = Color::from_rgba(235, 235, 235, 255);
 const DOCS_LINK: &str = "https://lochek.codeberg.page/docs/expound/";
 const SLIDE_PREVIEW_BOX_HEIGHT: f32 = SLIDE_PREVIEW_HEIGHT + MARGIN * 2.;
 const SCROLLBAR_WIDTH: f32 = 12.;
-const APP_NAME: &str = "Expound";
 
-fn window_conf() -> Conf {
-    Conf {
-        miniquad_conf: miniquad::conf::Conf {
-            window_title: String::from(APP_NAME),
-            platform: Platform {
-                linux_backend: WaylandWithX11Fallback,
-                ..Default::default()
-            },
-            ..Default::default()
-        },
-        ..Default::default()
-    }
-}
-
-#[macroquad::main(window_conf)]
-pub async fn main() {
-    let args: Vec<String> = env::args().collect();
-
+pub async fn main_loop(file_path: &Option<String>) {
+    let mut file: Option<Presentation> = match file_path {
+        Some(f) => Some(expfile::load_file(f).expect("File load failure {msg}")),
+        None => None,
+    };
     let mut state = State {
         render_counter: 0,
         current_slide: 0,
     };
     let skin = create_skin();
-    let mut file: Option<Presentation>;
-    let mut arguments = Arguments::default();
-    if args.len() >= 2 {
-        arguments.filename = Some(args[1].clone());
-        file = Some(expfile::load_file(&args[1]).expect("File load failure {msg}"));
-    } else {
-        file = None;
-    }
+
     clear_background(BLACK);
 
     loop {
@@ -77,13 +54,26 @@ pub async fn main() {
         render_needed_full(&mut file, &mut state);
         root_ui().pop_skin();
         next_frame().await;
-        if input::is_key_pressed(KeyCode::S)
-            && (input::is_key_down(KeyCode::LeftControl)
-                || input::is_key_down(KeyCode::RightControl))
-        {
-            if let Some(f) = &file {
-                f.save_file();
-            }
+        poll_input(&mut file);
+    }
+}
+
+fn poll_input(file: &mut Option<Presentation>) {
+    for f in input::get_dropped_files() {
+        let path = f.path.unwrap();
+        if !path.to_str().unwrap().ends_with(".exp") {
+            println!("Expected a .exp file");
+            continue;
+        }
+        if let Ok(f) = expfile::load_file(path.to_str().unwrap()) {
+            *file = Some(f);
+        }
+    }
+    if input::is_key_pressed(KeyCode::S)
+        && (input::is_key_down(KeyCode::LeftControl) || input::is_key_down(KeyCode::RightControl))
+    {
+        if let Some(f) = &file {
+            f.save_file();
         }
     }
 }
@@ -150,7 +140,9 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
             // Make sure previews are drawn
             draw_slides_list(ui, i, sidebar_width, state);
         }
-        None => {}
+        None => {
+            ui.label(vec2(0., 0.), "Drag a file here to open it");
+        }
     });
 
     let nav_buttons = ["Save", "Help", "Render"];

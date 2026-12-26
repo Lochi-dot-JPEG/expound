@@ -28,15 +28,12 @@ like and choose not to use a gui entirely if desired.
 Usage
 =====
 
-Usage: expound [OPTIONS] <FILE> [COMMAND]
+Usage: expound [OPTIONS] [COMMAND]
 
 Commands:
   gui     Open the gui editor
   render  Render the presentation to png files
   help    Print this message or the help of the given subcommand(s)
-
-Arguments:
-  <FILE>  Your presentation file .exp format
 
 Options:
   -c, --config <FILE>  Sets a custom config file

@@ -2,6 +2,9 @@ mod editor;
 mod expfile;
 mod font;
 mod slides;
+use macroquad::conf::Conf;
+use macroquad::miniquad::conf::Platform;
+use macroquad::{input, prelude::*};
 
 use crate::slides::render::render_file;
 
@@ -18,9 +21,6 @@ struct Arguments {
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
 struct Cli {
-    /// Your presentation file .exp format
-    file: String,
-
     /// Sets a custom config file
     #[arg(short, long, value_name = "FILE")]
     config: Option<PathBuf>,
@@ -29,30 +29,53 @@ struct Cli {
     command: Option<Commands>,
 }
 
+const APP_NAME: &str = "Expound";
+
 #[derive(Subcommand)]
 enum Commands {
     /// Open the gui editor
-    Gui {},
+    Gui {
+        /// Your presentation file .exp format
+        file: Option<String>,
+    },
     /// Render the presentation to png files
     Render {
+        /// Your presentation file .exp format
+        file: String,
         /// Vertical resolution of the output. Defaults to 1920x1080.
         resolution: Option<u32>,
     },
 }
 
-fn main() {
+fn window_conf() -> Conf {
+    Conf {
+        miniquad_conf: miniquad::conf::Conf {
+            window_title: String::from(APP_NAME),
+            platform: Platform {
+                //linux_backend: WaylandWithX11Fallback, // Required to be disabled to fix drag and
+                //drop functionality
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+#[macroquad::main(window_conf)]
+pub async fn main() {
     let cli = Cli::parse();
     match &cli.command {
-        Some(Commands::Gui {}) => {
-            editor::main();
+        Some(Commands::Gui { file }) => {
+            editor::main_loop(file).await;
         }
-        Some(Commands::Render { resolution }) => {
+        Some(Commands::Render { resolution, file }) => {
             let res = resolution.unwrap_or_else(|| 1080);
-            render_file(&cli.file, res);
+            render_file(file, res);
             // TODO allow for export as svg/pdf
         }
         None => {
-            editor::main();
+            editor::main_loop(&None).await;
         }
     }
 }
