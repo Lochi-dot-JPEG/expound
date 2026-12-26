@@ -269,6 +269,7 @@ fn draw_slides_list(
     width: f32,
     state: &mut editor::State,
 ) {
+    let mut to_remove = None;
     for i in 0..file.slides.len() {
         Group::new(
             hash!("slide", i),
@@ -291,7 +292,6 @@ fn draw_slides_list(
                 }
             }
 
-            ui.label(Vec2::new(0., 0.), &format!("{}.", i + 1));
             let texture = match data.preview.clone() {
                 Some(i) => widgets::Texture::new(i.clone())
                     .position(Vec2::new(width - SLIDE_PREVIEW_WIDTH - MARGIN * 4., 0.))
@@ -302,7 +302,25 @@ fn draw_slides_list(
             if texture {
                 state.current_slide = i;
             }
+
+            ui.label(Vec2::new(0., 0.), &format!("{}.", i + 1));
+            if ui.button(Vec2::new(0., 20.), format!("X")) {
+                to_remove = Some(i);
+            }
+            if i > 0 {
+                if ui.button(Vec2::new(0., 70.), format!("<")) {
+                    file.slides.swap(i, i - 1);
+                }
+            }
+            if i < file.slides.len() - 1 {
+                if ui.button(Vec2::new(16., 70.), format!(">")) {
+                    file.slides.swap(i, i + 1);
+                }
+            }
         });
+    }
+    if let Some(s) = to_remove {
+        file.slides.remove(s);
     }
     if Button::new("Add slide").ui(ui) {
         add_slide(&mut file.slides);
