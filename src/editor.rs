@@ -1,9 +1,10 @@
 use crate::slides::render::render_file;
-use crate::slides::render_slide_threaded;
+use crate::slides::{Slide, render_slide_threaded};
 use crate::{Arguments, Presentation, expfile, font, slides};
 use macroquad::conf::Conf;
 use macroquad::miniquad::conf::{LinuxBackend::WaylandWithX11Fallback, Platform};
 use macroquad::prelude::*;
+use macroquad::ui::widgets::Button;
 
 use crate::editor;
 use macroquad::ui::Skin;
@@ -29,6 +30,7 @@ const SLIDE_PREVIEW_WIDTH: f32 = 160.;
 const SLIDE_PREVIEW_SIDE_WIDTH: f32 = 8.;
 const NAV_HEIGHT: f32 = 24.;
 const NAV_BUTTON_WIDTH: f32 = 48.;
+const BACKGROUND: Color = Color::from_rgba(235, 235, 235, 255);
 
 const DOCS_LINK: &str = "https://lochek.codeberg.page/docs/expound/";
 const SLIDE_PREVIEW_BOX_HEIGHT: f32 = SLIDE_PREVIEW_HEIGHT + MARGIN * 2.;
@@ -302,9 +304,14 @@ fn draw_slides_list(
             }
         });
     }
+    if Button::new("Add slide").ui(ui) {
+        add_slide(&mut file.slides);
+    }
 }
 
-const BACKGROUND: Color = Color::from_rgba(235, 235, 235, 255);
+fn add_slide(slides: &mut Vec<Slide>) {
+    slides.push(Slide::new(String::from("Add text here")));
+}
 
 fn create_skin() -> Skin {
     let window_style = root_ui()
