@@ -175,11 +175,20 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
                 }
 
                 let preview_height =
-                    slide_preview_width / f.config.aspect.x as f32 * f.config.aspect.y as f32;
+                    slide_preview_width * f.config.aspect.y as f32 / f.config.aspect.x as f32;
+                let preview_height = preview_height.min(height / 2.);
+
+                let preview_width =
+                    preview_height * f.config.aspect.x as f32 / f.config.aspect.y as f32;
+                let mut slide_x_pos = 0.;
+                if preview_width < slide_preview_width {
+                    slide_x_pos = (slide_preview_width - preview_width) / 2.;
+                }
+
                 let _texture_pressed = match slide.rendered.clone() {
                     Some(i) => widgets::Texture::new(i.clone())
-                        .position(Vec2::new(0., 0.))
-                        .size(slide_preview_width, preview_height)
+                        .position(Vec2::new(slide_x_pos, 0.))
+                        .size(preview_width, preview_height)
                         .ui(ui),
                     None => false,
                 };
