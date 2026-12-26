@@ -7,6 +7,7 @@ edition = "2024"
 clap = { version = "4.6.10", features = ["derive"] }
 macroquad = "0.4.16"
 nokhwa = "0.10.11"
+open = "5.4.5"
 resvg = "0.48.1"
 svg = "0.18.0"
 svgcompose = { path = "svgcompose" }

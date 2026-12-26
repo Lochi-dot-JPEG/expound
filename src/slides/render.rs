@@ -96,7 +96,7 @@ pub fn load_svg_to_image(
     let tree = {
         let mut opt = usvg::Options {
             // TODO set to the temporary folder of the loaded file
-            resources_dir: std::fs::canonicalize(&config.file_path).ok(),
+            resources_dir: std::fs::canonicalize(&config.working_directory).ok(),
             ..usvg::Options::default()
         };
         opt.fontdb_mut().load_font_data(font::FONT_DATA.to_vec());

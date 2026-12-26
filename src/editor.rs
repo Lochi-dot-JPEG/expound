@@ -28,7 +28,10 @@ const SLIDE_RENDER_HEIGHT: u32 = 1080; // TODO consider making this dynamic base
 const SLIDE_PREVIEW_HEIGHT: f32 = 90.;
 const SLIDE_PREVIEW_WIDTH: f32 = 160.;
 const SLIDE_PREVIEW_SIDE_WIDTH: f32 = 8.;
+const NAV_HEIGHT: f32 = 24.;
+const NAV_BUTTON_WIDTH: f32 = 40.;
 
+const DOCS_LINK: &str = "https://lochek.codeberg.page/docs/expound/";
 const SLIDE_PREVIEW_BOX_HEIGHT: f32 = SLIDE_PREVIEW_HEIGHT + MARGIN * 2.;
 const SCROLLBAR_WIDTH: f32 = 12.;
 const APP_NAME: &str = "Expound";
@@ -118,7 +121,7 @@ fn render_needed_previews(file: &mut Option<Presentation>, state: &mut State) {
 fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
     clear_background(BLACK);
     let width = window::screen_width();
-    let height = window::screen_height();
+    let height = window::screen_height() - NAV_HEIGHT;
 
     let sidebar_width = f32::min(
         SIDEBAR_MAX_SIZE,
@@ -129,7 +132,7 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
 
     widgets::Window::new(
         hash!(),
-        vec2(0.0, 0.0),
+        vec2(0.0, NAV_HEIGHT),
         vec2(sidebar_width + SCROLLBAR_WIDTH, height),
     )
     .movable(false)
@@ -142,12 +145,44 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
         None => {}
     });
 
+    let nav_buttons = ["Save", "Help"];
+    // Nav buttons
+
+    widgets::Window::new(
+        hash!(),
+        vec2(-MARGIN, -MARGIN),
+        vec2(width + MARGIN, NAV_HEIGHT + MARGIN * 2.),
+    )
+    .movable(false)
+    .titlebar(false)
+    .ui(&mut *root_ui(), |ui| {
+        for n in 0..nav_buttons.len() {
+            let label = nav_buttons[n];
+            if ui.button(vec2(n as f32 * NAV_BUTTON_WIDTH, 0.), label) {
+                match label {
+                    "Save" => {
+                        if let Some(f) = file {
+                            f.save_file();
+                        }
+                    }
+                    "Help" => match open::that(DOCS_LINK) {
+                        Ok(()) => {},
+                        Err(err) => {
+                            panic!("An error occurred when opening '{}': {}. You can manually copy and paste this link into your web browser.", DOCS_LINK, err)
+                        }
+                    },
+                    _ => {}
+                }
+            }
+        }
+    });
+
     // Current slide preview
     let slide_preview_panel_width = width - sidebar_width - SCROLLBAR_WIDTH;
     let slide_preview_width = slide_preview_panel_width - MARGIN * 2.;
     widgets::Window::new(
         hash!(),
-        vec2(sidebar_width + SCROLLBAR_WIDTH, 0.0),
+        vec2(sidebar_width + SCROLLBAR_WIDTH, NAV_HEIGHT),
         vec2(slide_preview_panel_width, height),
     )
     .titlebar(false)
