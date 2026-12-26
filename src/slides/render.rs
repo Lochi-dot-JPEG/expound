@@ -40,6 +40,7 @@ pub fn render_slide(
         &svg_data,
         y_resolution / config.aspect.y * config.aspect.x,
         y_resolution,
+        &config,
     );
     texture.counter_index = counter_index;
     let _ = slide_sender.send(texture); // TODO handle errors
@@ -86,11 +87,16 @@ fn render_progress_bar(done: i32, total: i32) {
     println!("Rendering slides: {}/{} completed", done, total)
 }
 
-pub fn load_svg_to_image(svg_data: &[u8], width: u32, height: u32) -> RenderResult {
+pub fn load_svg_to_image(
+    svg_data: &[u8],
+    width: u32,
+    height: u32,
+    config: &PresentationConfig,
+) -> RenderResult {
     let tree = {
         let mut opt = usvg::Options {
             // TODO set to the temporary folder of the loaded file
-            resources_dir: std::fs::canonicalize("./").ok(),
+            resources_dir: std::fs::canonicalize(&config.file_path).ok(),
             ..usvg::Options::default()
         };
         opt.fontdb_mut().load_font_data(font::FONT_DATA.to_vec());

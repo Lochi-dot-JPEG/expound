@@ -11,6 +11,9 @@ down the middle with each taking up half of the frame.
 All slides are internally rendered to svg files and then displayed with
 resvg.
 
+NOTE: All attachments must be saved as sibling to the exp file which you
+saved it.
+
 Video demo and screenshots can be found at:
 https://lochek.codeberg.page/docs/expound/screenshots/
 
