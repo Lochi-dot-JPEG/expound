@@ -1,9 +1,9 @@
+use crate::slides::render::render_file;
 use crate::slides::render_slide_threaded;
 use crate::{Arguments, Presentation, expfile, font, slides};
 use macroquad::conf::Conf;
 use macroquad::miniquad::conf::{LinuxBackend::WaylandWithX11Fallback, Platform};
 use macroquad::prelude::*;
-use macroquad::ui::widgets::Window;
 
 use crate::editor;
 use macroquad::ui::Skin;
@@ -17,7 +17,6 @@ use std::env;
 #[derive(Default)]
 struct State {
     current_slide: usize, // TODO use uuid for this for rearranging slide list
-    editor_text: String,  // TODO remove
     render_counter: u64,
 }
 
@@ -29,7 +28,7 @@ const SLIDE_PREVIEW_HEIGHT: f32 = 90.;
 const SLIDE_PREVIEW_WIDTH: f32 = 160.;
 const SLIDE_PREVIEW_SIDE_WIDTH: f32 = 8.;
 const NAV_HEIGHT: f32 = 24.;
-const NAV_BUTTON_WIDTH: f32 = 40.;
+const NAV_BUTTON_WIDTH: f32 = 48.;
 
 const DOCS_LINK: &str = "https://lochek.codeberg.page/docs/expound/";
 const SLIDE_PREVIEW_BOX_HEIGHT: f32 = SLIDE_PREVIEW_HEIGHT + MARGIN * 2.;
@@ -57,7 +56,6 @@ pub async fn main() {
     let mut state = State {
         render_counter: 0,
         current_slide: 0,
-        editor_text: String::from("Placeholder edit text"),
     };
     let skin = create_skin();
     let mut file: Option<Presentation>;
@@ -145,7 +143,7 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
         None => {}
     });
 
-    let nav_buttons = ["Save", "Help"];
+    let nav_buttons = ["Save", "Help", "Render"];
     // Nav buttons
 
     widgets::Window::new(
@@ -163,6 +161,13 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
                     "Save" => {
                         if let Some(f) = file {
                             f.save_file();
+                        }
+                    }
+                    "Render" => {
+                        if let Some(f) = file {
+                            f.save_file();
+                            let path = &f.config.file_path;
+                            render_file(path, 1080);
                         }
                     }
                     "Help" => match open::that(DOCS_LINK) {
