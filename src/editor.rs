@@ -3,8 +3,8 @@ use crate::slides::{Slide, render_slide_threaded};
 use crate::{Arguments, Presentation, expfile, font, slides};
 use macroquad::conf::Conf;
 use macroquad::miniquad::conf::{LinuxBackend::WaylandWithX11Fallback, Platform};
-use macroquad::prelude::*;
 use macroquad::ui::widgets::Button;
+use macroquad::{input, prelude::*};
 
 use crate::editor;
 use macroquad::ui::Skin;
@@ -77,6 +77,14 @@ pub async fn main() {
         render_needed_full(&mut file, &mut state);
         root_ui().pop_skin();
         next_frame().await;
+        if input::is_key_pressed(KeyCode::S)
+            && (input::is_key_down(KeyCode::LeftControl)
+                || input::is_key_down(KeyCode::RightControl))
+        {
+            if let Some(f) = &file {
+                f.save_file();
+            }
+        }
     }
 }
 

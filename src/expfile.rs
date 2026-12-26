@@ -18,7 +18,9 @@ impl Presentation {
             Path::new(export_path),
             &self.render_to_exp_markup().as_bytes(),
         ) {
-            Ok(_) => {}
+            Ok(_) => {
+                println!("Saved file");
+            }
             Err(e) => {
                 println!("Could not write file: {}", e);
             }
