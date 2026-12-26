@@ -62,6 +62,11 @@ An example project is included at example.exp.
 
 $ ./target/release/expound example.exp
 
+Limitations
+===========
+
+Rendering in the GUI can only be done at 1080p. This will be fixed when I switch to a better UI framework.
+
 Addendum
 ========
 
