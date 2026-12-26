@@ -13,6 +13,4 @@ svgcompose = { path = "svgcompose" }
 
 [dependencies.uuid]
 version = "1.28.0"
-features = [
-    "v4",
-]
+features = ["v4"]

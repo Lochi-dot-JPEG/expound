@@ -1,5 +1,69 @@
+Expound
+=======
+
 Expound is a presentation program built in rust and macroquad.
+
+It uses a plain text markup format to store your presentations.
+Arrangement of elements on the slide is done automatically based on the
+number of elements. For example, a slide with two elements is split evenly
+down the middle with each taking up half of the frame.
+
+All slides are internally rendered to svg files and then displayed with
+resvg.
+
+Video demo and screenshots can be found at:
+https://lochek.codeberg.page/docs/expound/screenshots/
+
+Why
+===
+
+Expound omits features typical of presentation programs such as manual
+arrangement of elements to make creating presentations less tedious. The
+plain text format also allows you to edit in whichever text editor you
+like and choose not to use a gui entirely if desired.
+
+Usage
+=====
+
+Usage: expound [OPTIONS] <FILE> [COMMAND]
+
+Commands:
+  gui     Open the gui editor
+  render  Render the presentation to png files
+  help    Print this message or the help of the given subcommand(s)
+
+Arguments:
+  <FILE>  Your presentation file .exp format
+
+Options:
+  -c, --config <FILE>  Sets a custom config file
+  -h, --help           Print help
+  -V, --version        Print version
+
+Installation
+============
+
+Download the binary from the releases tab and run it. Optionally you may
+download the example.exp file from the root of the repo to see a showcase
+of the features of the program.
+
+Development
+===========
+
+The project can be ran by ensuring that rust and cargo are installed, then
+running:
+
+$ cargo build -r
+
+An example project is included at example.exp.
+
+$ ./target/release/expound example.exp
+
+Addendum
+========
+
+No llms were used.
 
 Copyright 2026 Lochi
 
-Licensed under the GNU AFFERO GENERAL PUBLIC LICENSE, Version 3.0 
+Licensed under the GNU AFFERO GENERAL PUBLIC LICENSE, Version 3.0
