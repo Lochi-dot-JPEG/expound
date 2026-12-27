@@ -7,14 +7,15 @@ edition = "2024"
 clap = { version = "4.6.10", features = ["derive"] }
 macroquad = "0.4.16"
 open = "5.4.5"
-resvg = "0.48.1"
+resvg = { version = "0.48.1", default-features = false, features = [
+  "text",
+  "memmap-fonts",
+  "raster-images",
+] }
+
 rfd = "0.18.0"
 svgcompose = { path = "svgcompose" }
 
 [patch.crates-io]
 miniquad = { git = 'https://github.com/not-fl3/miniquad', rev = "b09486b9af1089bd6d19f11455ee7e8566b96129" }
 # Bumped version to fix dragging and dropping files on x11
-
-[dependencies.uuid]
-version = "1.28.0"
-features = ["v4"]

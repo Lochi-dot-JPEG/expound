@@ -8,13 +8,11 @@ use macroquad::texture::Texture2D;
 mod layouts;
 pub mod render;
 use resvg::tiny_skia::Pixmap;
-use uuid::Uuid;
 
 use crate::expfile::PresentationConfig;
 pub struct Slide {
     pub content: SlideContent,
     pub content_markup: String,
-    pub uuid: Uuid,
 
     pub preview: Option<Texture2D>,
     pub preview_tx: Sender<RenderResult>,
@@ -101,7 +99,6 @@ impl Slide {
             preview_tx,
             render_rx,
             render_tx,
-            uuid: Uuid::new_v4(),
             is_drawing_preview: false,
             is_drawing_render: false,
             needs_preview_redraw: true,

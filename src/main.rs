@@ -21,12 +21,10 @@ struct Arguments {
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
 struct Cli {
-    /// Sets a custom config file
-    #[arg(short, long, value_name = "FILE")]
-    config: Option<PathBuf>,
-
     #[command(subcommand)]
     command: Option<Commands>,
+
+    file: Option<PathBuf>,
 }
 
 const APP_NAME: &str = "Expound";
@@ -65,6 +63,10 @@ fn window_conf() -> Conf {
 #[macroquad::main(window_conf)]
 pub async fn main() {
     let cli = Cli::parse();
+
+    if let Some(f) = cli.file {
+        editor::main_loop(&Some(f.into_string().unwrap())).await;
+    }
     match &cli.command {
         Some(Commands::Gui { file }) => {
             editor::main_loop(file).await;
