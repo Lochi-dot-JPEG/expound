@@ -33,6 +33,7 @@ const BACKGROUND: Color = Color::from_rgba(235, 235, 235, 255);
 const DOCS_LINK: &str = "https://lochek.codeberg.page/docs/expound/";
 const SLIDE_PREVIEW_BOX_HEIGHT: f32 = SLIDE_PREVIEW_HEIGHT + MARGIN * 2.;
 const SCROLLBAR_WIDTH: f32 = 12.;
+const NAV_BUTTONS: [&str; 5] = ["Save", "Help", "Open", "New", "Render"];
 
 pub async fn main_loop(file_path: &Option<String>) {
     let mut file: Option<Presentation> = match file_path {
@@ -145,7 +146,6 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
         }
     });
 
-    let nav_buttons = ["Save", "Help", "Render"];
     // Nav buttons
 
     widgets::Window::new(
@@ -156,8 +156,8 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
     .movable(false)
     .titlebar(false)
     .ui(&mut *root_ui(), |ui| {
-        for n in 0..nav_buttons.len() {
-            let label = nav_buttons[n];
+        for n in 0..NAV_BUTTONS.len() {
+            let label = NAV_BUTTONS[n];
             if ui.button(vec2(n as f32 * NAV_BUTTON_WIDTH, 0.), label) {
                 match label {
                     "Save" => {
@@ -171,6 +171,18 @@ fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
                             let path = &f.config.file_path;
                             render_file(path, 1080);
                         }
+                    }
+                    "Open" => {
+                            match expfile::open_file() {
+                                Some(p) => *file = Some(p),
+                                None => {},
+                            }
+                    }
+                    "New" => {
+                            match expfile::new_file() {
+                                Some(p) => *file = Some(p),
+                                None => {},
+                            }
                     }
                     "Help" => match open::that(DOCS_LINK) {
                         Ok(()) => {},

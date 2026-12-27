@@ -2,13 +2,16 @@ use crate::{
     expfile,
     slides::{self, SlideAspect},
 };
-use slides::{Slide, SlideImage};
-use std::{fs, io, path::Path};
+use rfd::FileDialog;
+use slides::Slide;
+use std::{ffi::OsStr, fs, io, path::Path};
 
 pub struct Presentation {
     pub slides: Vec<Slide>,
     pub config: PresentationConfig,
 }
+
+const BLANK_PRESENTATION: &str = include_str!("empty_presentation.exp");
 
 impl Presentation {
     pub fn save_file(&self) {
@@ -70,6 +73,51 @@ pub fn load_file(filename: &str) -> Result<Presentation, io::Error> {
     Ok(Presentation { slides, config })
 }
 
+pub fn open_file() -> Option<Presentation> {
+    let file_path = match FileDialog::new()
+        .add_filter("text", &["exp"])
+        .set_directory(".")
+        .pick_file()
+    {
+        Some(f) => f,
+        None => return None,
+    };
+
+    let filename = match file_path.into_string() {
+        Ok(f) => f,
+        Err(_) => return None,
+    };
+    return load_file(&filename).ok();
+}
+
+pub fn new_file() -> Option<Presentation> {
+    let mut file_path = match FileDialog::new()
+        .add_filter(".exp", &["exp"])
+        .set_directory(".")
+        .save_file()
+    {
+        Some(f) => f,
+        None => return None,
+    };
+
+    if file_path.extension() != Some(OsStr::new("exp")) {
+        file_path.add_extension("exp");
+    }
+
+    match std::fs::write(Path::new(&file_path), BLANK_PRESENTATION) {
+        Ok(_) => {
+            println!("Saved file");
+        }
+        Err(e) => {
+            println!("Could not write file: {}", e);
+        }
+    }
+    let filename = match file_path.into_string() {
+        Ok(f) => f,
+        Err(_) => return None,
+    };
+    load_file(&filename).ok()
+}
 /// Parses a slide from markup
 fn parse_slide(text: &str) -> Slide {
     Slide::new(String::from(text))
