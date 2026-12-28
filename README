@@ -16,6 +16,8 @@ saved it.
 
 Video demo and screenshots can be found at:
 https://lochek.codeberg.page/docs/expound/screenshots/
+OR
+https://lochi-dot-jpeg.github.io/docs/expound/screenshots/
 
 Why
 ===
@@ -62,7 +64,8 @@ $ ./target/release/expound example.exp
 Limitations
 ===========
 
-Rendering in the GUI can only be done at 1080p. This will be fixed when I switch to a better UI framework.
+Rendering in the GUI can only be done at 1080p. This will be fixed when I
+switch to a better UI framework.
 
 Addendum
 ========
