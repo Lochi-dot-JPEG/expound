@@ -21,9 +21,9 @@ enum SlideElement {
 }
 
 const DEFAULT_FONT: Font = Font {
-    data: font::FONT_DATA,
+    data: Some(font::FONT_DATA),
     family: Some("Noto Serif"),
-    size: 5.,
+    size: Some(5.),
     weight: None,
     style: None,
 };
