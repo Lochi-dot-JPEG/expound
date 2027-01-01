@@ -69,7 +69,7 @@ pub async fn main() {
     }
     match &cli.command {
         Some(Commands::Gui { file }) => {
-            match editor::run() {
+            match editor::run(&file) {
                 Ok(()) => (),
                 Err(e) => {
                     println!("Iced error: {e}");

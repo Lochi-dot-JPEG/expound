@@ -2,11 +2,11 @@ use crate::editor::Message::{ChangeSlide, SelectSlide};
 use crate::slides::render::render_file;
 use crate::slides::{Slide, render_slide_threaded};
 use crate::{Presentation, expfile, font, slides};
-use iced::widget::{Button, Column, Text, button, column, text};
+use iced::widget::{Button, Column, Row, Text, button, column, row, text};
 use macroquad::{input, prelude::*};
 
 use crate::editor;
-use iced;
+use iced::{self, Task};
 use macroquad::ui::Skin;
 use macroquad::ui::{
     self, hash, root_ui,
@@ -35,6 +35,22 @@ struct State {
 }
 
 impl State {
+    fn boot(file_path: &Option<String>) -> State {
+        let file: Option<Presentation> = match file_path {
+            Some(f) => Some(expfile::load_file(&f).expect("File load failure {msg}")),
+            None => None,
+        };
+        let state = State {
+            gui_state: GuiState {
+                current_slide: 0,
+                render_counter: 0,
+                screen: Screen::Editor,
+            },
+            file,
+        };
+        state
+    }
+
     fn update(&mut self, message: Message) {
         match message {
             SelectSlide(s) => {
@@ -47,11 +63,19 @@ impl State {
             }
         }
     }
-    fn view(&self) -> Column<Message> {
+    fn view(&self) -> Row<Message> {
         let counter: Text = text(self.gui_state.current_slide);
         let next_button = button(">").on_press(Message::ChangeSlide(1));
         let prev_button = button("<").on_press(Message::ChangeSlide(-1));
-        let interface = column![counter, next_button, prev_button];
+        let ticker = column![counter, next_button, prev_button];
+
+        let mut slide_list = Column::new();
+        if let Some(f) = &self.file {
+            for s in &f.slides {
+                slide_list = slide_list.push(text(&s.content.paragraphs[0]));
+            }
+        }
+        let interface = row![ticker, slide_list];
         interface
     }
 }
@@ -105,8 +129,10 @@ pub async fn main_loop(file_path: &Option<String>) {
     }
 }
 
-pub fn run() -> iced::Result {
-    iced::run(State::update, State::view)
+pub fn run(file: &Option<String>) -> iced::Result {
+    let f = file.clone();
+    let application = iced::application(move || State::boot(&f), State::update, State::view);
+    application.run()
 }
 
 fn poll_input(file: &mut Option<Presentation>) {
