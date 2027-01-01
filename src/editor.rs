@@ -2,7 +2,7 @@ use crate::editor::Message::{ChangeSlide, SelectSlide};
 use crate::slides::render::render_file;
 use crate::slides::{Slide, render_slide_threaded};
 use crate::{Presentation, expfile, font, slides};
-use macroquad::ui::widgets::Button;
+use iced::widget::{Button, Column, Text, button, column, text};
 use macroquad::{input, prelude::*};
 
 use crate::editor;
@@ -47,8 +47,16 @@ impl State {
             }
         }
     }
+    fn view(&self) -> Column<Message> {
+        let counter: Text = text(self.gui_state.current_slide);
+        let next_button = button(">").on_press(Message::ChangeSlide(1));
+        let prev_button = button("<").on_press(Message::ChangeSlide(-1));
+        let interface = column![counter, next_button, prev_button];
+        interface
+    }
 }
 
+#[derive(Debug, Clone, Copy)]
 enum Message {
     SelectSlide(usize),
     ChangeSlide(isize),
@@ -88,13 +96,17 @@ pub async fn main_loop(file_path: &Option<String>) {
 
     loop {
         root_ui().push_skin(&skin);
-        draw(&mut state);
+        draw_old(&mut state);
         render_needed_previews(&mut state);
         render_needed_full(&mut state);
         root_ui().pop_skin();
         next_frame().await;
         poll_input(&mut state.file);
     }
+}
+
+pub fn run() -> iced::Result {
+    iced::run(State::update, State::view)
 }
 
 fn poll_input(file: &mut Option<Presentation>) {
@@ -156,10 +168,10 @@ fn render_needed_previews(state: &mut State) {
     }
 }
 
-fn draw(_state: &mut editor::State) {
+fn draw_old(_state: &mut editor::State) {
     clear_background(BLACK);
     let mut file: &mut Option<Presentation> = &mut _state.file;
-    let mut state: &mut GuiState = &mut _state.gui_state;
+    let state: &mut GuiState = &mut _state.gui_state;
     let width = window::screen_width();
     let height = window::screen_height() - NAV_HEIGHT;
 
@@ -171,7 +183,7 @@ fn draw(_state: &mut editor::State) {
     // Slide list
 
     widgets::Window::new(
-        hash!(),
+        hash!("slidelist"),
         vec2(0.0, NAV_HEIGHT),
         vec2(sidebar_width + SCROLLBAR_WIDTH, height),
     )
@@ -190,7 +202,7 @@ fn draw(_state: &mut editor::State) {
     // Nav buttons
 
     widgets::Window::new(
-        hash!(),
+        hash!("nav_buttons"),
         vec2(-MARGIN, -MARGIN),
         vec2(width + MARGIN, NAV_HEIGHT + MARGIN * 2.),
     )
@@ -241,7 +253,7 @@ fn draw(_state: &mut editor::State) {
     let slide_preview_panel_width = width - sidebar_width - SCROLLBAR_WIDTH;
     let slide_preview_width = slide_preview_panel_width - MARGIN * 2.;
     widgets::Window::new(
-        hash!(),
+        hash!("slide_preview"),
         vec2(sidebar_width + SCROLLBAR_WIDTH, NAV_HEIGHT),
         vec2(slide_preview_panel_width, height),
     )
@@ -296,7 +308,7 @@ fn draw(_state: &mut editor::State) {
                 .position(vec2(0., preview_height))
                 .ui(ui, |ui| {
                     let edited = ui.editbox(
-                        hash!(),
+                        hash!("editor"),
                         Vec2::new(
                             slide_preview_width - MARGIN,
                             height - preview_height - MARGIN * 4.,
@@ -375,7 +387,7 @@ fn draw_slides_list(
     if let Some(s) = to_remove {
         file.slides.remove(s);
     }
-    if Button::new("Add slide").ui(ui) {
+    if macroquad::ui::widgets::Button::new("Add slide").ui(ui) {
         add_slide(&mut file.slides);
     }
 }

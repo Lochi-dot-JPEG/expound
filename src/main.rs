@@ -69,7 +69,12 @@ pub async fn main() {
     }
     match &cli.command {
         Some(Commands::Gui { file }) => {
-            editor::main_loop(file).await;
+            match editor::run() {
+                Ok(()) => (),
+                Err(e) => {
+                    println!("Iced error: {e}");
+                }
+            };
         }
         Some(Commands::Render { resolution, file }) => {
             let res = resolution.unwrap_or_else(|| 1080);

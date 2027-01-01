@@ -6,7 +6,8 @@ edition = "2024"
 [dependencies]
 clap = { version = "4.6.10", features = ["derive"] }
 macroquad = "0.4.16"
-iced = "0.14.0"
+iced.version = "0.14.0"
+iced.features = ["debug", "fira-sans"]
 open = "5.4.5"
 resvg = { version = "0.48.1", default-features = false, features = [
   "text",
