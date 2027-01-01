@@ -1,12 +1,15 @@
-use crate::editor::Message::{ChangeSlide, SelectSlide};
+use crate::editor::Message::{AddSlide, ChangeSlide, SelectSlide};
 use crate::slides::render::render_file;
 use crate::slides::{Slide, render_slide_threaded};
 use crate::{Presentation, expfile, font, slides};
-use iced::widget::{Button, Column, Row, Text, button, column, row, text};
+use iced::advanced::Widget;
+use iced::wgpu::wgc::device::UserClosures;
+use iced::widget::image::Handle;
+use iced::widget::{Button, Column, Row, Text, button, column, image, mouse_area, row, text};
 use macroquad::{input, prelude::*};
 
 use crate::editor;
-use iced::{self, Task};
+use iced::{self, Element, Rectangle, Task};
 use macroquad::ui::Skin;
 use macroquad::ui::{
     self, hash, root_ui,
@@ -52,14 +55,46 @@ impl State {
     }
 
     fn update(&mut self, message: Message) {
+        render_needed_full(self);
+        render_needed_previews(self);
+
+        if let Some(f) = &mut self.file {
+            for i in 0..f.slides.len() {
+                let data = &mut f.slides[i];
+
+                if let Ok(result) = data.preview_rx.try_recv() {
+                    if result.counter_index > data.preview_render_index {
+                        let pixels: Vec<u8> = result.pixels.data().into();
+                        data.preview = Some(Handle::from_rgba(result.width, result.height, pixels));
+                        data.preview_render_index = result.counter_index;
+                    }
+                }
+            }
+        }
+
         match message {
-            SelectSlide(s) => {
+            Message::RemoveSlide(s) => {
+                if let Some(f) = &mut self.file {
+                    f.slides.remove(s);
+                }
+            }
+            Message::ShiftSlide(s, movement) => {
+                if let Some(f) = &mut self.file {
+                    f.slides.swap(s, (s as isize + movement) as usize);
+                }
+            }
+            Message::SelectSlide(s) => {
                 self.gui_state.current_slide = s;
                 // TODO error check for slide count
             }
-            ChangeSlide(s) => {
+            Message::ChangeSlide(s) => {
                 self.gui_state.current_slide = (self.gui_state.current_slide as isize + s) as usize;
                 // TODO error check for slide count
+            }
+            Message::AddSlide => {
+                if let Some(f) = &mut self.file {
+                    add_slide(&mut f.slides);
+                }
             }
         }
     }
@@ -69,12 +104,11 @@ impl State {
         let prev_button = button("<").on_press(Message::ChangeSlide(-1));
         let ticker = column![counter, next_button, prev_button];
 
-        let mut slide_list = Column::new();
-        if let Some(f) = &self.file {
-            for s in &f.slides {
-                slide_list = slide_list.push(text(&s.content.paragraphs[0]));
-            }
-        }
+        let mut slide_list = column![].into();
+        if let Some(_) = &self.file {
+            slide_list = draw_slides_list(&self);
+        };
+
         let interface = row![ticker, slide_list];
         interface
     }
@@ -84,6 +118,9 @@ impl State {
 enum Message {
     SelectSlide(usize),
     ChangeSlide(isize),
+    AddSlide,
+    RemoveSlide(usize),
+    ShiftSlide(usize, isize),
 }
 
 const SIDEBAR_MAX_SIZE: f32 = 500.;
@@ -120,7 +157,7 @@ pub async fn main_loop(file_path: &Option<String>) {
 
     loop {
         root_ui().push_skin(&skin);
-        draw_old(&mut state);
+        //draw_old(&mut state);
         render_needed_previews(&mut state);
         render_needed_full(&mut state);
         root_ui().pop_skin();
@@ -194,7 +231,7 @@ fn render_needed_previews(state: &mut State) {
     }
 }
 
-fn draw_old(_state: &mut editor::State) {
+/*fn draw_old(_state: &mut editor::State) {
     clear_background(BLACK);
     let mut file: &mut Option<Presentation> = &mut _state.file;
     let state: &mut GuiState = &mut _state.gui_state;
@@ -218,7 +255,7 @@ fn draw_old(_state: &mut editor::State) {
     .ui(&mut *root_ui(), |ui| match &mut file {
         Some(i) => {
             // Make sure previews are drawn
-            draw_slides_list(ui, i, sidebar_width, state);
+            //draw_slides_list(i, sidebar_width, state);
         }
         None => {
             ui.label(vec2(0., 0.), "Drag a file here to open it");
@@ -352,69 +389,37 @@ fn draw_old(_state: &mut editor::State) {
             None {} => {}
         }
     });
-}
+}*/
 
-fn draw_slides_list(
-    ui: &mut ui::Ui,
-    file: &mut Presentation,
-    width: f32,
-    state: &mut editor::GuiState,
-) {
-    let mut to_remove = None;
-    for i in 0..file.slides.len() {
-        Group::new(
-            hash!("slide", i),
-            Vec2::new(width - MARGIN * 2., SLIDE_PREVIEW_BOX_HEIGHT),
-        )
-        .layout(ui::Layout::Vertical)
-        .ui(ui, |ui| {
-            let data = &mut file.slides[i];
+fn draw_slides_list(_state: &State) -> Element<'_, Message> {
+    //let state = &_state.gui_state;
+    let file = &_state.file;
+    if let Some(f) = file {
+        //let mut to_remove = None;
+        let mut slide_list = Column::new();
+        for i in 0..f.slides.len() {
+            let data = &f.slides[i];
 
-            //if data.is_drawing_preview {
-            if let Ok(result) = data.preview_rx.try_recv() {
-                if result.counter_index > data.preview_render_index {
-                    let pixels: &[u8] = result.pixels.data();
-                    data.preview = Some(Texture2D::from_rgba8(
-                        result.width as u16,
-                        result.height as u16,
-                        pixels,
-                    ));
-                    data.preview_render_index = result.counter_index;
-                }
-            }
-
-            let texture = match data.preview.clone() {
-                Some(i) => widgets::Texture::new(i.clone())
-                    .position(Vec2::new(width - SLIDE_PREVIEW_WIDTH - MARGIN * 4., 0.))
-                    .size(SLIDE_PREVIEW_WIDTH, SLIDE_PREVIEW_HEIGHT)
-                    .ui(ui),
-                None => false,
+            let preview = match &data.preview {
+                Some(d) => mouse_area(image(d)).on_press(Message::SelectSlide(i)),
+                None => mouse_area(text("Rendering still")).on_press(Message::SelectSlide(i)),
             };
-            if texture {
-                state.current_slide = i;
-            }
+            // TODO show unrendered slide at nice size
 
-            ui.label(Vec2::new(0., 0.), &format!("{}.", i + 1));
-            if ui.button(Vec2::new(0., 20.), format!("X")) {
-                to_remove = Some(i);
-            }
-            if i > 0 {
-                if ui.button(Vec2::new(0., 70.), format!("<")) {
-                    file.slides.swap(i, i - 1);
-                }
-            }
-            if i < file.slides.len() - 1 {
-                if ui.button(Vec2::new(16., 70.), format!(">")) {
-                    file.slides.swap(i, i + 1);
-                }
-            }
-        });
-    }
-    if let Some(s) = to_remove {
-        file.slides.remove(s);
-    }
-    if macroquad::ui::widgets::Button::new("Add slide").ui(ui) {
-        add_slide(&mut file.slides);
+            let controls = row![
+                button("X").on_press(Message::RemoveSlide(i)),
+                button("<").on_press(Message::ShiftSlide(i, -1)),
+                button(">").on_press(Message::ShiftSlide(i, 1)),
+            ];
+            slide_list = slide_list.push(column![preview, controls]);
+        }
+        /*if let Some(s) = to_remove {
+            file.slides.remove(s);
+        } TODO */
+        let add_slide = button("Add slide").on_press(Message::AddSlide);
+        column![slide_list, add_slide].into()
+    } else {
+        panic!("No file")
     }
 }
 

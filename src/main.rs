@@ -65,7 +65,12 @@ pub async fn main() {
     let cli = Cli::parse();
 
     if let Some(f) = cli.file {
-        editor::main_loop(&Some(f.into_string().unwrap())).await;
+        match editor::run(&Some(f.into_string().unwrap())) {
+            Ok(()) => (),
+            Err(e) => {
+                println!("Iced error: {e}");
+            }
+        };
     }
     match &cli.command {
         Some(Commands::Gui { file }) => {
@@ -82,7 +87,12 @@ pub async fn main() {
             // TODO allow for export as svg/pdf
         }
         None => {
-            editor::main_loop(&None).await;
+            match editor::run(&None) {
+                Ok(()) => (),
+                Err(e) => {
+                    println!("Iced error: {e}");
+                }
+            };
         }
     }
 }

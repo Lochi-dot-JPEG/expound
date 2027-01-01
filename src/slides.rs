@@ -3,7 +3,7 @@ use std::sync::{
     mpsc::{Receiver, Sender, channel},
 };
 
-use macroquad::texture::Texture2D;
+use iced::advanced::image::Handle;
 
 mod layouts;
 pub mod render;
@@ -14,14 +14,14 @@ pub struct Slide {
     pub content: SlideContent,
     pub content_markup: String,
 
-    pub preview: Option<Texture2D>,
+    pub preview: Option<Handle>,
     pub preview_tx: Sender<RenderResult>,
     pub preview_rx: Receiver<RenderResult>,
     pub is_drawing_preview: bool,
     pub needs_preview_redraw: bool,
     pub needs_render_redraw: bool,
 
-    pub rendered: Option<Texture2D>,
+    pub rendered: Option<Handle>,
     pub render_tx: Sender<RenderResult>,
     pub render_rx: Receiver<RenderResult>,
     pub render_render_index: u64,
