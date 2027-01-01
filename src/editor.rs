@@ -1,7 +1,7 @@
-use crate::expfile::PresentationConfig;
+use crate::editor::Message::{ChangeSlide, SelectSlide};
 use crate::slides::render::render_file;
 use crate::slides::{Slide, render_slide_threaded};
-use crate::{Arguments, Presentation, expfile, font, slides};
+use crate::{Presentation, expfile, font, slides};
 use macroquad::ui::widgets::Button;
 use macroquad::{input, prelude::*};
 
@@ -13,24 +13,47 @@ use macroquad::ui::{
     widgets::{self, Group},
 };
 use macroquad::window;
-use std::env;
 
+#[derive(Default)]
 enum Screen {
+    #[default]
     Editor,
     RenderPrompt,
 }
+
+#[derive(Default)]
 struct GuiState {
     current_slide: usize, // TODO use uuid for this for rearranging slide list
     render_counter: u64,
     screen: Screen,
 }
 
+#[derive(Default)]
 struct State {
     gui_state: GuiState,
     file: Option<Presentation>,
 }
 
-const SIDEBAR_PROPORTION: f32 = 0.33;
+impl State {
+    fn update(&mut self, message: Message) {
+        match message {
+            SelectSlide(s) => {
+                self.gui_state.current_slide = s;
+                // TODO error check for slide count
+            }
+            ChangeSlide(s) => {
+                self.gui_state.current_slide = (self.gui_state.current_slide as isize + s) as usize;
+                // TODO error check for slide count
+            }
+        }
+    }
+}
+
+enum Message {
+    SelectSlide(usize),
+    ChangeSlide(isize),
+}
+
 const SIDEBAR_MAX_SIZE: f32 = 500.;
 const MARGIN: f32 = 12.;
 const SLIDE_RENDER_HEIGHT: u32 = 1080; // TODO consider making this dynamic based on display resolution
@@ -421,5 +444,34 @@ fn create_skin() -> Skin {
         group_style,
         margin: 2.,
         ..root_ui().default_skin()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn select_slide() {
+        let mut state = State::default();
+        state.update(Message::SelectSlide(1));
+        state.update(Message::SelectSlide(10));
+        assert_eq!(state.gui_state.current_slide, 10);
+    }
+
+    #[test]
+    fn increment_slide() {
+        let mut state = State::default();
+        state.update(Message::SelectSlide(0));
+        state.update(Message::ChangeSlide(2));
+        state.update(Message::ChangeSlide(-1));
+        assert_eq!(state.gui_state.current_slide, 1);
+    }
+
+    #[test]
+    fn out_of_bounds_slide() {
+        let mut state = State::default();
+        state.update(Message::SelectSlide(0));
+        state.update(Message::ChangeSlide(-1));
+        assert_eq!(state.gui_state.current_slide, 0);
     }
 }
