@@ -1,3 +1,4 @@
+use crate::expfile::PresentationConfig;
 use crate::slides::render::render_file;
 use crate::slides::{Slide, render_slide_threaded};
 use crate::{Arguments, Presentation, expfile, font, slides};
@@ -5,6 +6,7 @@ use macroquad::ui::widgets::Button;
 use macroquad::{input, prelude::*};
 
 use crate::editor;
+use iced;
 use macroquad::ui::Skin;
 use macroquad::ui::{
     self, hash, root_ui,
@@ -13,10 +15,19 @@ use macroquad::ui::{
 use macroquad::window;
 use std::env;
 
-#[derive(Default)]
-struct State {
+enum Screen {
+    Editor,
+    RenderPrompt,
+}
+struct GuiState {
     current_slide: usize, // TODO use uuid for this for rearranging slide list
     render_counter: u64,
+    screen: Screen,
+}
+
+struct State {
+    gui_state: GuiState,
+    file: Option<Presentation>,
 }
 
 const SIDEBAR_PROPORTION: f32 = 0.33;
@@ -36,13 +47,17 @@ const SCROLLBAR_WIDTH: f32 = 12.;
 const NAV_BUTTONS: [&str; 5] = ["Save", "Help", "Open", "New", "Render"];
 
 pub async fn main_loop(file_path: &Option<String>) {
-    let mut file: Option<Presentation> = match file_path {
+    let file: Option<Presentation> = match file_path {
         Some(f) => Some(expfile::load_file(f).expect("File load failure {msg}")),
         None => None,
     };
     let mut state = State {
-        render_counter: 0,
-        current_slide: 0,
+        gui_state: GuiState {
+            current_slide: 0,
+            render_counter: 0,
+            screen: Screen::Editor,
+        },
+        file,
     };
     let skin = create_skin();
 
@@ -50,12 +65,12 @@ pub async fn main_loop(file_path: &Option<String>) {
 
     loop {
         root_ui().push_skin(&skin);
-        draw(&mut file, &mut state);
-        render_needed_previews(&mut file, &mut state);
-        render_needed_full(&mut file, &mut state);
+        draw(&mut state);
+        render_needed_previews(&mut state);
+        render_needed_full(&mut state);
         root_ui().pop_skin();
         next_frame().await;
-        poll_input(&mut file);
+        poll_input(&mut state.file);
     }
 }
 
@@ -79,10 +94,11 @@ fn poll_input(file: &mut Option<Presentation>) {
     }
 }
 
-fn render_needed_full(file: &mut Option<Presentation>, state: &mut State) {
-    if let Some(f) = file {
-        if f.slides.len() >= state.current_slide {
-            let slide = &mut f.slides[state.current_slide];
+fn render_needed_full(state: &mut State) {
+    let gui_state = &mut state.gui_state;
+    if let Some(f) = &mut state.file {
+        if f.slides.len() >= gui_state.current_slide {
+            let slide = &mut f.slides[gui_state.current_slide];
             if slide.needs_render_redraw || (slide.rendered.is_none() && !slide.is_drawing_render) {
                 slide.is_drawing_render = true;
                 slide.needs_render_redraw = false;
@@ -91,15 +107,15 @@ fn render_needed_full(file: &mut Option<Presentation>, state: &mut State) {
                     SLIDE_RENDER_HEIGHT,
                     slide.content.clone(),
                     slide.render_tx.clone(),
-                    &mut state.render_counter,
+                    &mut gui_state.render_counter,
                 );
             }
         }
     }
 }
 
-fn render_needed_previews(file: &mut Option<Presentation>, state: &mut State) {
-    if let Some(f) = file {
+fn render_needed_previews(state: &mut State) {
+    if let Some(f) = &mut state.file {
         for slide in &mut f.slides {
             if slide.needs_preview_redraw || (slide.preview.is_none() && !slide.is_drawing_preview)
             {
@@ -110,15 +126,17 @@ fn render_needed_previews(file: &mut Option<Presentation>, state: &mut State) {
                     SLIDE_PREVIEW_HEIGHT as u32,
                     slide.content.clone(),
                     slide.preview_tx.clone(),
-                    &mut state.render_counter,
+                    &mut state.gui_state.render_counter,
                 );
             }
         }
     }
 }
 
-fn draw(mut file: &mut Option<Presentation>, state: &mut editor::State) {
+fn draw(_state: &mut editor::State) {
     clear_background(BLACK);
+    let mut file: &mut Option<Presentation> = &mut _state.file;
+    let mut state: &mut GuiState = &mut _state.gui_state;
     let width = window::screen_width();
     let height = window::screen_height() - NAV_HEIGHT;
 
@@ -279,7 +297,7 @@ fn draw_slides_list(
     ui: &mut ui::Ui,
     file: &mut Presentation,
     width: f32,
-    state: &mut editor::State,
+    state: &mut editor::GuiState,
 ) {
     let mut to_remove = None;
     for i in 0..file.slides.len() {

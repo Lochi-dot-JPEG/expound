@@ -2,6 +2,7 @@ use crate::{
     expfile,
     slides::{self, SlideAspect},
 };
+use iced;
 use rfd::FileDialog;
 use slides::Slide;
 use std::{ffi::OsStr, fs, io, path::Path};
